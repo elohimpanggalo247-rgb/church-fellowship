@@ -111,6 +111,9 @@ button{font:inherit;cursor:pointer}
 .names{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;margin-top:6px}
 .nameb{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;font-size:17px;font-weight:600;color:var(--ink);text-align:left;min-height:56px}
 .nameb:hover{border-color:var(--pri);color:var(--pri)}
+.nameb{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.cnt{min-width:34px;height:34px;border-radius:999px;display:grid;place-items:center;background:var(--pri);color:#fff;font-size:16px;font-weight:700;padding:0 8px}
+.cnt.zero{background:var(--soft);color:var(--mute)}
 .wat{width:100%;min-height:320px;font:15px/1.5 ui-monospace,monospace;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
 .rapat{display:flex;justify-content:space-between;align-items:baseline;padding:20px 0 4px;font-weight:600;font-size:15px;color:var(--mute)}
 .rapat span{font-weight:500;font-size:13px}
@@ -315,7 +318,13 @@ const isCat=t=>CATS.some(c=>c.id===t);
 const catName=id=>(CATS.find(c=>c.id===id)||{}).n||'';
 const rapats=()=>[...new Set(P.map(p=>p.tanggal))].sort().reverse();
 const byUrut=(a,b)=>a.tanggal===b.tanggal?(a.urut||0)-(b.urut||0):(a.tanggal<b.tanggal?1:-1);
-function people(){const m=new Map();P.forEach(p=>String(p.pic||'').replace(/\([^)]*\)/g,'').split(/[;,&\/]|\sdan\s/i).map(s=>s.trim()).filter(s=>s.length>1).forEach(s=>{const k=s.toLowerCase();if(!m.has(k))m.set(k,s)}));return[...m.values()].sort((a,b)=>a.localeCompare(b))}
+const CORE=['Sdr. Yap Sikin','Sdr. Paulus','Sdr. Heli','Sdr. Danny','Sdr. Hedi','Sdr. Elohim'];
+const nkey=s=>String(s).toLowerCase().replace(/\b(sdri?|kak|ko|bro|pak|bu|ibu)\b\.?/g,'').replace(/[^a-z0-9]/g,'');
+const picParts=p=>String(p.pic||'').replace(/\([^)]*\)/g,'').split(/[;,&\/]|\sdan\s/i).map(s=>s.trim()).filter(s=>s.length>1);
+const hasPerson=(p,k)=>picParts(p).some(s=>nkey(s)===k);
+const openCount=n=>{const k=nkey(n);return P.filter(p=>p.status!=='selesai'&&hasPerson(p,k)).length};
+function others(){const core=new Set(CORE.map(nkey)),m=new Map();P.forEach(p=>picParts(p).forEach(s=>{const k=nkey(s);if(k&&!core.has(k)&&!m.has(k))m.set(k,s)}));return[...m.values()].sort((a,b)=>a.localeCompare(b))}
+function people(){return[...CORE,...others()]}
 function notulen(){side();list()}
 function side(){
  const open=id=>P.filter(p=>p.kategori===id&&p.status!=='selesai').length;
@@ -337,8 +346,9 @@ function list(){
   const d=$('frR').value||rapats()[0],ps=P.filter(p=>p.tanggal===d).sort(byUrut),open=ps.filter(p=>p.status!=='selesai').length;
   L.innerHTML=`<p class="lead">Rapat ${esc(tgl(d))}: <b>${ps.length} poin</b>, ${open} belum selesai.</p>`+CATS.map(c=>{const it=ps.filter(p=>p.kategori===c.id);return it.length?`<h2 class="cath"><a href="#notulen-${c.id}">${esc(c.n)}</a><small>${it.length} poin</small></h2>${groups(it,bySub)}`:''}).join('');return}
  if(tab==='tugas'){$('subs').innerHTML='';const n=$('fp').value;
-  if(!n){L.innerHTML=`<div class="names">${people().map(x=>`<button class="nameb" data-n="${esc(x)}">${esc(x)}</button>`).join('')}</div>`;return}
-  const rk={belum:0,proses:1,selesai:2};let ps=P.filter(p=>String(p.pic||'').toLowerCase().includes(n.toLowerCase()));if(fs)ps=ps.filter(p=>p.status===fs);
+  if(!n){const nb=x=>{const c=openCount(x);return`<button class="nameb" data-n="${esc(x)}"><span>${esc(x)}</span><b class="cnt${c?'':' zero'}">${c}</b></button>`};const ot=others();
+   L.innerHTML=`<p class="lead">Angka di samping nama adalah jumlah tugas yang belum selesai.</p><h2 class="cath">Peserta sekutu</h2><div class="names">${CORE.map(nb).join('')}</div>`+(ot.length?`<h2 class="cath">Lainnya</h2><div class="names">${ot.map(nb).join('')}</div>`:'');return}
+  const rk={belum:0,proses:1,selesai:2};const nk=nkey(n);let ps=P.filter(p=>hasPerson(p,nk));if(fs)ps=ps.filter(p=>p.status===fs);
   ps.sort((a,b)=>(rk[a.status]??3)-(rk[b.status]??3)||byUrut(a,b));
   L.innerHTML=`<p class="lead"><b>${esc(n)}</b>: ${ps.length} tugas, ${ps.filter(p=>p.status!=='selesai').length} belum selesai. <button class="ghost" data-n="">Ganti nama</button></p>`+(ps.length?`${groups([...ps].sort((a,b)=>CATS.findIndex(c=>c.id===a.kategori)-CATS.findIndex(c=>c.id===b.kategori)),p=>catName(p.kategori),1)}`:'<div class="none">Tidak ada tugas dengan status ini.</div>');return}
  const q=$('q').value.trim().toLowerCase(),fr=$('fr').value;
@@ -401,7 +411,7 @@ function poinForm(p){
  <label>Dieksekusi oleh<input name="pic" list="picl" value="${esc(p.pic)}"></label>
  <label>Tenggat<input type="date" name="tenggat" value="${esc(p.tenggat)}"></label>
  <label class="w">Hasil<textarea name="hasil">${esc(p.hasil)}</textarea></label></div>
- <datalist id="picl">${['Sdr. Yap Sikin','Sdr. Paulus','Sdr. Heli','Sdr. Danny','Sdr. Hedi','Sdr. Elohim','Kak Ratna'].map(s=>`<option value="${s}">`).join('')}</datalist>
+ <datalist id="picl">${['Sdr. Yap Sikin','Sdr. Paulus','Sdr. Heli','Sdr. Danny','Sdr. Hedi','Sdr. Elohim','Sdri. Ratna'].map(s=>`<option value="${s}">`).join('')}</datalist>
  <datalist id="subl">${['Tidak hadir','Kesehatan','Ekonomi','Keluarga','Pekerjaan/Sekolah','Kerohanian','Kunjungan','Anak','Remaja','Pemuda','Komunitas','Kampus','SC','K2C','Perbaruan','Outing','Baptisan','Sasaran Injil'].map(s=>`<option value="${s}">`).join('')}</datalist>`,
  async fd=>{const id=p.id||('p'+Date.now().toString(36));await db.doc('poin/'+id).set({...fd,urut:p.urut||Date.now()})},
  p.id?()=>db.doc('poin/'+p.id).delete():null);
