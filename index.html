@@ -86,6 +86,8 @@ button{font:inherit;cursor:pointer}
 .primary{background:var(--pri);color:#fff;border:0;border-radius:10px;padding:9px 16px;font-weight:600;min-height:40px}
 .ghost{background:var(--panel);border:1px solid var(--line);color:var(--ink);border-radius:10px;padding:8px 14px;min-height:42px;font-size:15px;font-weight:500}
 .ghost:hover,.chip:hover{border-color:var(--pri);color:var(--pri)}
+.ghost.danger{color:var(--brick)}.ghost.danger:hover{border-color:var(--brick);color:var(--brick)}
+.ghost.danger[data-k]{background:var(--rose-t);border-color:var(--brick)}
 .chip{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:999px;padding:5px 12px;font-size:14px;min-height:34px}
 .chip[aria-pressed=true]{background:var(--pri);color:#fff;border-color:var(--pri)}
 .row{display:flex;gap:8px;flex-wrap:wrap}
@@ -355,7 +357,7 @@ function card(p,showCat){
  return`<details class="item" id="c-${esc(p.id)}"><summary><div class="ch"><h3>${esc(p.judul)}</h3><span class="st ${esc(p.status)}">${esc(SL[p.status]||p.status)}</span></div>
  <div class="who">${p.pic?`Dikerjakan: <b>${esc(p.pic)}</b>`:'<span class="nobody">Belum ada yang ditugaskan</span>'}${p.tenggat?`<br>Tenggat: <b>${esc(tgl(p.tenggat))}</b>`:''}${showCat?`<br>Rapat ${esc(tgl(p.tanggal))}`:''}</div><span class="more">Lihat detail</span></summary>
  <div class="body">${p.poin?`<p>${esc(p.poin)}</p>`:''}<dl class="grid">${row('Tindak lanjut',p.tl)}${row('Hasil',p.hasil||'Belum ada')}</dl>
- <div class="cf"><a class="ghost walink" href="https://wa.me/6285156351835?text=${encodeURIComponent('Masukan untuk poin rapat '+tgl(p.tanggal)+': "'+p.judul+'"\n\n')}" target="_blank" rel="noopener">Kirim masukan via WhatsApp</a>${canEdit?`<button class="ghost" data-e="${esc(p.id)}">Ubah</button>`:''}</div></div></details>`;
+ <div class="cf"><a class="ghost walink" href="https://wa.me/6285156351835?text=${encodeURIComponent('Masukan untuk poin rapat '+tgl(p.tanggal)+': "'+p.judul+'"\n\n')}" target="_blank" rel="noopener">Kirim masukan via WhatsApp</a>${canEdit?`<button class="ghost" data-e="${esc(p.id)}">Ubah</button><button class="ghost danger" data-d="${esc(p.id)}">Hapus</button>`:''}</div></div></details>`;
 }
 function groups(items,key,showCat){
  const m=new Map();items.forEach(p=>{const k=key(p)||'Lainnya';if(!m.has(k))m.set(k,[]);m.get(k).push(p)});
@@ -370,7 +372,9 @@ $('subs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
 ['q','fs','fr','frR','fp'].forEach(i=>$(i).addEventListener('input',list));
 $('waBtn').onclick=()=>{$('modal').innerHTML=`<div class="ov"><div class="dlg"><h2>Teks untuk grup WhatsApp</h2><textarea id="waT" class="wat" readonly>${esc(waText())}</textarea><p class="note">Tambahkan link web di akhir pesan sebelum dikirim.</p><div class="acts"><span class="note" id="cpok" style="margin:0"></span><div class="row"><button class="ghost" id="cx">Tutup</button><button class="primary" id="cp">Salin teks</button></div></div></div></div>`;
  $('cx').onclick=close;$('cp').onclick=async()=>{const ta=$('waT');ta.select();try{await navigator.clipboard.writeText(ta.value);$('cpok').textContent='Tersalin. Tempel di WhatsApp.'}catch(x){$('cpok').textContent='Teks sudah ditandai, salin manual.'}}};
-$('list').addEventListener('click',async e=>{const c=e.target.closest('[data-c]'),ed=e.target.closest('[data-e]'),nb=e.target.closest('[data-n]');
+$('list').addEventListener('click',async e=>{const c=e.target.closest('[data-c]'),ed=e.target.closest('[data-e]'),nb=e.target.closest('[data-n]'),dl=e.target.closest('[data-d]');
+ if(dl){if(!dl.dataset.k){dl.dataset.k=1;dl.textContent='Yakin hapus? Ketuk lagi';setTimeout(()=>{if(dl.isConnected){delete dl.dataset.k;dl.textContent='Hapus'}},4000);return}
+  dl.disabled=true;dl.textContent='Menghapus…';try{await db.doc('poin/'+dl.dataset.d).delete()}catch(x){dl.disabled=false;dl.textContent='Gagal, coba lagi'}return}
  if(nb){$('fp').value=nb.dataset.n;list();return}
  if(c&&cm){try{await cm.openComposer({element:$('c-'+c.dataset.c)})}catch(x){c.textContent='Pakai tombol komentar di atas'}}
  if(ed)poinForm(P.find(p=>p.id===ed.dataset.e))});
@@ -394,9 +398,10 @@ function poinForm(p){
  <label class="w">Judul<input name="judul" required value="${esc(p.judul)}"></label>
  <label class="w">Poin<textarea name="poin">${esc(p.poin)}</textarea></label>
  <label class="w">Tindak lanjut<textarea name="tl">${esc(p.tl)}</textarea></label>
- <label>Dieksekusi oleh<input name="pic" value="${esc(p.pic)}"></label>
+ <label>Dieksekusi oleh<input name="pic" list="picl" value="${esc(p.pic)}"></label>
  <label>Tenggat<input type="date" name="tenggat" value="${esc(p.tenggat)}"></label>
  <label class="w">Hasil<textarea name="hasil">${esc(p.hasil)}</textarea></label></div>
+ <datalist id="picl">${['Sdr. Yap Sikin','Sdr. Paulus','Sdr. Heli','Sdr. Danny','Sdr. Hedi','Sdr. Elohim','Kak Ratna'].map(s=>`<option value="${s}">`).join('')}</datalist>
  <datalist id="subl">${['Tidak hadir','Kesehatan','Ekonomi','Keluarga','Pekerjaan/Sekolah','Kerohanian','Kunjungan','Anak','Remaja','Pemuda','Komunitas','Kampus','SC','K2C','Perbaruan','Outing','Baptisan','Sasaran Injil'].map(s=>`<option value="${s}">`).join('')}</datalist>`,
  async fd=>{const id=p.id||('p'+Date.now().toString(36));await db.doc('poin/'+id).set({...fd,urut:p.urut||Date.now()})},
  p.id?()=>db.doc('poin/'+p.id).delete():null);
