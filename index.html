@@ -227,7 +227,7 @@ img{max-width:100%}
 const CATS=[
  {id:'spr',n:'Sidang Pemecahan Roti',s:'SPR',d:'Kehadiran SPR dan kaum saleh yang tidak hadir.'},
  {id:'domba',n:'Domba',s:'Domba',d:'Kondisi kaum saleh: kesehatan, ekonomi, keluarga, pekerjaan atau sekolah, kerohanian, kunjungan.'},
- {id:'pelayanan',n:'Pelayanan Mata Rantai',s:'Pelayanan Mata Rantai',d:'Anak-anak, remaja, pemuda, komunitas.'},
+ {id:'pelayanan',n:'Pelayanan Mata Rantai',s:'Pelayanan Mata Rantai',d:'Anak-anak, remaja, pemuda, dewasa, matang.'},
  {id:'pekerjaan',n:'Pekerjaan Mata Rantai',s:'Pekerjaan Mata Rantai',d:'Kampus, SC, K2C.'},
  {id:'event',n:'Event Gereja',s:'Event Gereja',d:'Perbaruan, outing, dan acara gereja lainnya.'},
  {id:'injil',n:'Injil',s:'Injil',d:'Baptisan dan kondisi sasaran Injil.'},
@@ -403,12 +403,14 @@ function modal(html,onSave,onDel){
  if(onDel)$('del').onclick=async()=>{const b=$('del');if(b.dataset.k){try{await onDel();close()}catch(x){$('err').textContent='Gagal menghapus: '+(x.message||x.code)}}else{b.dataset.k=1;b.textContent='Yakin hapus?'}};
  $('f').onsubmit=async e=>{e.preventDefault();const fd=Object.fromEntries(new FormData(e.target));try{await onSave(fd);close()}catch(x){$('err').textContent='Gagal menyimpan: '+(x.message||x.code)}};
 }
+const SUBS={spr:['Tidak hadir','Kehadiran'],domba:['Kesehatan','Ekonomi','Keluarga','Pekerjaan/Sekolah','Kerohanian','Kunjungan'],pelayanan:['Anak-anak','Remaja','Pemuda','Dewasa','Matang'],pekerjaan:['Kampus','SC','K2C','FTT'],event:['Perbaruan','Outing'],injil:['Baptisan','Sasaran Injil'],kde:['Banyuasin','Belitang'],lain:[]};
+const subOpts=k=>{const used=P.filter(p=>p.kategori===k&&p.sub).map(p=>p.sub);return[...new Set([...(SUBS[k]||[]),...used])].map(s=>`<option value="${esc(s)}">`).join('')};
 function poinForm(p){
  const picOpts=[...CORE,...others()],optK=new Set(picOpts.map(nkey)),parts=p?picParts(p):[],sel=new Set(parts.map(nkey)),rest=parts.filter(s=>!optK.has(nkey(s)));
  p=p||{kategori:CATS.some(c=>c.id===tab)?tab:'spr',tanggal:today(),status:'belum'};
  const opt=(arr,v)=>arr.map(([k,l])=>`<option value="${esc(k)}"${k===v?' selected':''}>${esc(l)}</option>`).join('');
  modal(`<h2>${p.id?'Ubah poin':'Poin baru'}</h2><div class="fg">
- <label>Kategori<select name="kategori">${opt(CATS.map(c=>[c.id,c.n]),p.kategori)}</select></label>
+ <label>Kategori<select name="kategori" id="fkat">${opt(CATS.map(c=>[c.id,c.n]),p.kategori)}</select></label>
  <label>Sub kategori<input name="sub" list="subl" value="${esc(p.sub)}"></label>
  <label>Tanggal rapat<input type="date" name="tanggal" required value="${esc(p.tanggal)}"></label>
  <label>Status<select name="status">${opt(Object.entries(SL),p.status)}</select></label>
@@ -418,9 +420,10 @@ function poinForm(p){
  <fieldset class="w pics"><legend>Dieksekusi oleh (boleh lebih dari satu)</legend>${picOpts.map(n=>`<label class="ck"><input type="checkbox" name="picx" value="${esc(n)}"${sel.has(nkey(n))?' checked':''}>${esc(n)}</label>`).join('')}<label class="w2">Lainnya (ketik manual, pisahkan dengan koma)<input name="pico" value="${esc(rest.join(', '))}" placeholder="misalnya Tim pemuda, Sdr. Gabriel"></label></fieldset>
  <label>Tenggat<input type="date" name="tenggat" value="${esc(p.tenggat)}"></label>
  <label class="w">Hasil<textarea name="hasil">${esc(p.hasil)}</textarea></label></div>
- <datalist id="subl">${['Tidak hadir','Kesehatan','Ekonomi','Keluarga','Pekerjaan/Sekolah','Kerohanian','Kunjungan','Anak','Remaja','Pemuda','Komunitas','Kampus','SC','K2C','Perbaruan','Outing','Baptisan','Sasaran Injil'].map(s=>`<option value="${s}">`).join('')}</datalist>`,
+ <datalist id="subl">${subOpts(p.kategori)}</datalist>`,
  async fd=>{const id=p.id||('p'+Date.now().toString(36));const ck=[...document.querySelectorAll('#f input[name=picx]:checked')].map(i=>i.value),ex=String(fd.pico||'').split(',').map(s=>s.trim()).filter(Boolean);delete fd.picx;delete fd.pico;const seen=new Set();fd.pic=[...ck,...ex].filter(s=>{const k=nkey(s);if(seen.has(k))return false;seen.add(k);return true}).join(', ');await db.doc('poin/'+id).set({...fd,urut:p.urut||Date.now()})},
  p.id?()=>db.doc('poin/'+p.id).delete():null);
+ $('fkat').addEventListener('change',e=>{$('subl').innerHTML=subOpts(e.target.value)});
 }
 function weekForm(){
  const L=weeks().pop()||{};
