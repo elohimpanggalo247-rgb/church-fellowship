@@ -150,6 +150,11 @@ button{font:inherit;cursor:pointer}
 .fg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .fg label{display:flex;flex-direction:column;font-size:13.5px;color:var(--mute);gap:4px}
 .fg .w{grid-column:1/-1}
+.pics{border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 12px;margin:0}
+.pics legend{font-size:13.5px;color:var(--mute);padding:0 4px}
+.fg .ck{flex-direction:row;align-items:center;gap:10px;color:var(--ink);font-size:15px;min-height:40px;cursor:pointer}
+.ck input{width:20px;height:20px;accent-color:var(--pri);flex:none}
+.pics .w2{grid-column:1/-1;margin-top:6px}
 .fg input,.fg select,.fg textarea{font:inherit;font-size:16px;padding:8px 10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px}
 .fg textarea{min-height:70px;resize:vertical}
 .acts{display:flex;justify-content:space-between;gap:8px;margin-top:16px;flex-wrap:wrap}
@@ -226,7 +231,8 @@ const CATS=[
  {id:'pekerjaan',n:'Pekerjaan Mata Rantai',s:'Pekerjaan Mata Rantai',d:'Kampus, SC, K2C.'},
  {id:'event',n:'Event Gereja',s:'Event Gereja',d:'Perbaruan, outing, dan acara gereja lainnya.'},
  {id:'injil',n:'Injil',s:'Injil',d:'Baptisan dan kondisi sasaran Injil.'},
- {id:'kde',n:'Perluasan Kaki Dian Emas',s:'Perluasan KDE',d:'Perluasan ke kabupaten dan kota di Sumsel.'}];
+ {id:'kde',n:'Perluasan Kaki Dian Emas',s:'Perluasan KDE',d:'Perluasan ke kabupaten dan kota di Sumsel.'},
+ {id:'lain',n:'Lain-lain',s:'Lain-lain',d:'Hal lain di luar kategori di atas.'}];
 const SM=[['plg','SPR Palembang','var(--pri)'],['bya','SPR Banyuasin','var(--acc)'],['sdri','Saudari Palembang','var(--pri)'],['sdra','Saudara Palembang','var(--pri)'],['bsdri','Saudari Banyuasin','var(--acc)'],['bsdra','Saudara Banyuasin','var(--acc)'],['absen','KS tidak hadir SPR','var(--brick)'],['kelompok','Sidang kelompok','var(--pri)'],['remaja','Remaja','var(--pri)'],['pemuda','Pemuda','var(--pri)'],['anak','Anak','var(--pri)']];
 const WF=[['total','Total gabungan (kosongkan = otomatis)'],['plg','Hadir SPR Palembang'],['bya','Hadir SPR Banyuasin'],['sdri','Saudari Palembang'],['sdra','Saudara Palembang'],['bsdri','Saudari Banyuasin'],['bsdra','Saudara Banyuasin'],['absen','KS tidak hadir SPR'],['kelompok','Hadir sidang kelompok'],['remaja','Hadir remaja'],['pemuda','Hadir pemuda'],['anak','Hadir anak']];
 const BL=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
@@ -398,6 +404,7 @@ function modal(html,onSave,onDel){
  $('f').onsubmit=async e=>{e.preventDefault();const fd=Object.fromEntries(new FormData(e.target));try{await onSave(fd);close()}catch(x){$('err').textContent='Gagal menyimpan: '+(x.message||x.code)}};
 }
 function poinForm(p){
+ const picOpts=[...CORE,...others()],optK=new Set(picOpts.map(nkey)),parts=p?picParts(p):[],sel=new Set(parts.map(nkey)),rest=parts.filter(s=>!optK.has(nkey(s)));
  p=p||{kategori:CATS.some(c=>c.id===tab)?tab:'spr',tanggal:today(),status:'belum'};
  const opt=(arr,v)=>arr.map(([k,l])=>`<option value="${esc(k)}"${k===v?' selected':''}>${esc(l)}</option>`).join('');
  modal(`<h2>${p.id?'Ubah poin':'Poin baru'}</h2><div class="fg">
@@ -408,12 +415,11 @@ function poinForm(p){
  <label class="w">Judul<input name="judul" required value="${esc(p.judul)}"></label>
  <label class="w">Poin<textarea name="poin">${esc(p.poin)}</textarea></label>
  <label class="w">Tindak lanjut<textarea name="tl">${esc(p.tl)}</textarea></label>
- <label>Dieksekusi oleh<input name="pic" list="picl" value="${esc(p.pic)}"></label>
+ <fieldset class="w pics"><legend>Dieksekusi oleh (boleh lebih dari satu)</legend>${picOpts.map(n=>`<label class="ck"><input type="checkbox" name="picx" value="${esc(n)}"${sel.has(nkey(n))?' checked':''}>${esc(n)}</label>`).join('')}<label class="w2">Lainnya (ketik manual, pisahkan dengan koma)<input name="pico" value="${esc(rest.join(', '))}" placeholder="misalnya Tim pemuda, Sdr. Gabriel"></label></fieldset>
  <label>Tenggat<input type="date" name="tenggat" value="${esc(p.tenggat)}"></label>
  <label class="w">Hasil<textarea name="hasil">${esc(p.hasil)}</textarea></label></div>
- <datalist id="picl">${['Sdr. Yap Sikin','Sdr. Paulus','Sdr. Heli','Sdr. Danny','Sdr. Hedi','Sdr. Elohim','Sdri. Ratna'].map(s=>`<option value="${s}">`).join('')}</datalist>
  <datalist id="subl">${['Tidak hadir','Kesehatan','Ekonomi','Keluarga','Pekerjaan/Sekolah','Kerohanian','Kunjungan','Anak','Remaja','Pemuda','Komunitas','Kampus','SC','K2C','Perbaruan','Outing','Baptisan','Sasaran Injil'].map(s=>`<option value="${s}">`).join('')}</datalist>`,
- async fd=>{const id=p.id||('p'+Date.now().toString(36));await db.doc('poin/'+id).set({...fd,urut:p.urut||Date.now()})},
+ async fd=>{const id=p.id||('p'+Date.now().toString(36));const ck=[...document.querySelectorAll('#f input[name=picx]:checked')].map(i=>i.value),ex=String(fd.pico||'').split(',').map(s=>s.trim()).filter(Boolean);delete fd.picx;delete fd.pico;const seen=new Set();fd.pic=[...ck,...ex].filter(s=>{const k=nkey(s);if(seen.has(k))return false;seen.add(k);return true}).join(', ');await db.doc('poin/'+id).set({...fd,urut:p.urut||Date.now()})},
  p.id?()=>db.doc('poin/'+p.id).delete():null);
 }
 function weekForm(){
