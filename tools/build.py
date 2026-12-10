@@ -35,7 +35,7 @@ def rep(a, c, n=1):
 # strip claude-specific metas
 import re
 h = re.sub(r'<meta name="claude:[^>]*>\n?', '', h)
-rep('<title>Notulen Rapat Inti</title>', '<title>Portal Sidang</title>\n<meta name="robots" content="noindex,nofollow">\n<meta name="theme-color" content="#2f7d74">\n<meta name="apple-mobile-web-app-capable" content="yes">\n<meta name="apple-mobile-web-app-title" content="Portal Sidang">\n<link rel="icon" href="icon.svg">\n<link rel="apple-touch-icon" href="icon-180.png">\n<link rel="manifest" href="manifest.webmanifest">')
+rep('<title>Notulen Rapat Inti</title>', '<title>Portal Sidang</title>\n<meta name="robots" content="noindex,nofollow">\n<meta name="theme-color" content="#2f7d74">\n<meta name="apple-mobile-web-app-capable" content="yes">\n<meta name="apple-mobile-web-app-title" content="Portal Sidang">\n<link rel="icon" href="icon.svg">\n<link rel="apple-touch-icon" href="icon-180.png">\n<link rel="manifest" href="manifest.webmanifest">\n<script src="absen/config.js"></script>')
 rep("const timer=setTimeout(()=>{if(!loaded)$('foot').textContent='Data belum bisa dimuat. Coba buka lagi sebentar lagi.'},10000);", '')
 # WhatsApp feedback instead of Claude comments
 rep('${cm?`<button class="ghost" data-c="${esc(p.id)}">Beri masukan</button>`:\'\'}',
@@ -52,7 +52,7 @@ function show(d){P=d.poin||[];W=d.minggu||[];S=d.stat||{};loaded=true;$('lock').
  const f=$('foot');f.textContent='Data diperbarui '+tgl(d.updated)+'. ';const k=document.createElement('button');k.className='ghost';k.textContent='Kunci portal di HP ini';
  k.onclick=()=>{try{localStorage.removeItem('portal-kunci')}catch(e){}location.reload()};f.append(k)}
 async function tryPw(pw,save){$('lerr').textContent='';$('lbtn').disabled=true;$('lbtn').textContent='Membuka…';
- try{const d=await openData(pw);if(save)try{localStorage.setItem('portal-kunci',pw)}catch(e){}show(d)}
+ try{const d=await openData(pw);if(save)try{localStorage.setItem('portal-kunci',pw)}catch(e){}show(d);window.__absen&&window.__absen(pw)}
  catch(x){$('lerr').textContent=x.message==='pw'?'Kata sandi salah. Coba lagi.':'Tidak bisa memuat data. Periksa internet lalu coba lagi.';if(x.message==='pw')try{localStorage.removeItem('portal-kunci')}catch(e){}}
  $('lbtn').disabled=false;$('lbtn').textContent='Buka portal'}
 $('lform').onsubmit=e=>{e.preventDefault();tryPw($('lpw').value.trim(),true)};

@@ -177,6 +177,21 @@ button{font:inherit;cursor:pointer}
  .msel select{width:100%;font-weight:600;color:var(--ink)}
 }
 @media(max-width:600px){.theme span{display:none}.brand small{display:none}.kpis3{grid-template-columns:minmax(0,1fr)}.kpi{padding:20px}.kpi b{font-size:40px}.kpi.hi b{font-size:48px}.inj{grid-template-columns:repeat(2,minmax(0,1fr));padding:20px}.inj b{font-size:34px}.panel{padding:18px}.two{grid-template-columns:minmax(0,1fr)}.others{grid-template-columns:minmax(0,1fr)}.fg{grid-template-columns:minmax(0,1fr)}.pics{grid-template-columns:minmax(0,1fr)}.grid{grid-template-columns:minmax(0,1fr);gap:2px}.grid dd{margin-bottom:8px}.item{padding:16px 18px}.grph{padding:14px 18px 2px}.hrow{margin-bottom:20px}.names{grid-template-columns:minmax(0,1fr)}.cath{font-size:20px}}
+.abhead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:30px 0 12px}
+.abhead select{font:inherit;font-size:16px;padding:8px 12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:12px;min-height:46px}
+.abk{margin-top:0;grid-template-columns:repeat(4,minmax(0,1fr))}.abk .kpi b{font-size:36px}
+.abgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:16px;align-items:start}
+.abgrid .abx:first-child{grid-column:1/-1}
+.abx summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.abx summary::-webkit-details-marker{display:none}
+.abx ul{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:6px}
+.abx li{font-size:16px;line-height:1.4}
+.abx li small{color:var(--mute);font-size:14px}
+.abcols{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px 24px}
+.abg h3{font-size:17px;margin:16px 0 4px;color:var(--pri)}
+.abcols h4{font-size:14px;margin:8px 0 0;color:var(--mute);font-weight:600}.abcols h4 small{font-weight:500}.abg h3 small{color:var(--mute);font-weight:500}
+.jk{font-weight:700;font-size:14px}.jk.L{color:light-dark(#1f5fae,#8db8ff)}.jk.P{color:light-dark(#b8326f,#ff93c4)}
+@media(max-width:700px){.abgrid{grid-template-columns:minmax(0,1fr)}.abk{grid-template-columns:repeat(2,minmax(0,1fr))}.abk .kpi b{font-size:30px}}
 </style>
 
 <nav class="band bar0"><div class="wrap"><a class="brand" href="#dashboard"><span class="logo"><svg viewBox="0 0 24 24" fill="#fff"><rect x="10.5" y="3" width="3" height="18" rx="1"/><rect x="5" y="8" width="14" height="3" rx="1"/></svg></span><span>Sidang Jemaat Kristus<small>Palembang</small></span></a>
@@ -188,6 +203,7 @@ button{font:inherit;cursor:pointer}
   <div class="hrow"><div><h1>Dashboard Sidang</h1><p class="sub" id="finding">Memuat angka kehadiran…</p></div>
    <div class="row" id="ownWeek" hidden><button class="ghost" id="addWeek">+ Data minggu</button><button class="ghost" id="editStat">Ubah baptisan &amp; sasaran</button></div></div>
   <div class="kpis" id="kpis"></div>
+  <div id="absenBox" hidden></div>
   <div class="panel hero">
    <div class="chead"><h2 id="htitle">Kehadiran SPR gabungan per minggu</h2>
     <div class="leg"><span><i style="background:var(--pri)"></i>Palembang</span><span><i style="background:var(--acc)"></i>Banyuasin</span><span><i style="background:var(--line)"></i>Selisih total yang belum terbagi</span><span><i style="border-top:2px dashed var(--mute);height:0;width:16px"></i>Tren total</span></div></div>
@@ -316,6 +332,46 @@ function drawSmall(el){
 const ro=new ResizeObserver(()=>drawAll());ro.observe($('hero'));ro.observe($('multi'));
 function drawAll(){if(page!=='dashboard')return;drawHero();document.querySelectorAll('#multi .fig').forEach(drawSmall)}
 
+/* ---------- absensi (hanya di portal, data langsung dari Google Sheet) ---------- */
+let AB=null,abWeek='';
+const abPres=(d,id)=>!!(AB.att[d]&&AB.att[d][id]!==undefined);
+function abRender(){
+ const box=$('absenBox'),dates=Object.keys(AB.att).sort();if(!dates.length){box.hidden=true;return}
+ const L=dates.includes(abWeek)?abWeek:dates[dates.length-1],iL=dates.indexOf(L);
+ const ses=AB.sesi.filter(s=>s.tanggal===L),pl=ses.map(s=>s.tempat),all=!pl.length||pl.includes('Gabungan');
+ const held=p=>all||pl.includes(p.tempat||'Palembang');
+ const streak=p=>{let n=0;for(let i=iL;i>=0&&!abPres(dates[i],p.id);i--)n++;return n};
+ const gap=p=>{let n=0;for(let i=iL-1;i>=0&&!abPres(dates[i],p.id);i--)n++;return n};
+ const first=p=>dates.find(d=>abPres(d,p.id));
+ const recent=p=>{for(let i=iL;i>=Math.max(0,iL-13);i--)if(abPres(dates[i],p.id))return true;return false};
+ const aktif=AB.people.filter(p=>p.status==='Aktif'&&held(p)&&recent(p));
+ const jauh=AB.people.filter(p=>p.status==='Aktif'&&held(p)&&!recent(p)).length;
+ const hadir=AB.people.filter(p=>abPres(L,p.id));
+ const absent=aktif.filter(p=>!abPres(L,p.id)).map(p=>({p,n:streak(p)}));
+ const lama=absent.filter(x=>x.n>=2).sort((a,b)=>b.n-a.n||a.p.nama.localeCompare(b.p.nama));
+ const back=hadir.filter(p=>p.status!=='Tamu'&&iL>=4&&gap(p)>=4).map(p=>({p,n:gap(p)}));
+ const baru=hadir.filter(p=>p.status==='Tamu'||first(p)===L);
+ const nm=p=>p.panggilan&&p.panggilan.toLowerCase()!==String(p.nama).toLowerCase()?p.nama+' ('+p.panggilan+')':p.nama;
+ const li=(p,extra)=>`<li><span class="jk ${p.jk==='L'?'L':'P'}">(${p.jk==='L'?'L':'P'})</span> ${esc(nm(p))}${extra?` <small>${esc(extra)}</small>`:''}</li>`;
+ const byG=a=>[...a].sort((x,y)=>(x.p.jk||'').localeCompare(y.p.jk||'')*-1||x.p.nama.localeCompare(y.p.nama));
+ const places=['Palembang','Banyuasin','Indralaya','Belitang'];
+ const col=(lab,a)=>a.length?`<div><h4>${lab} <small>${a.length}</small></h4><ul>${a.map(x=>li(x.p,x.n>=2?'absen '+x.n+' minggu':'')).join('')}</ul></div>`:'';
+ const absHtml=places.map(t=>{const a=byG(absent.filter(x=>(x.p.tempat||'Palembang')===t));return a.length?`<div class="abg"><h3>${t} <small>${a.length} orang</small></h3><div class="abcols">${col('Saudari',a.filter(x=>x.p.jk!=='L'))}${col('Saudara',a.filter(x=>x.p.jk==='L'))}</div></div>`:''}).join('')||'<p class="note">Semua kaum saleh aktif hadir.</p>';
+ const card=(t,sub,body)=>`<details class="panel abx" open><summary><h2>${t}</h2><span class="tr">${sub}</span></summary>${body}</details>`;
+ $('absenBox').hidden=false;
+ $('absenBox').innerHTML=`<div class="abhead"><p class="sec" style="margin:0">Absensi kaum saleh <strong>${esc(tgl(L))}</strong> <span>(${ses.length?esc(ses.map(s=>s.tempat+' oleh '+s.pic).join(', ')):'riwayat Efata'})</span></p>
+ <select id="abWeek" aria-label="Pilih minggu">${dates.slice(-12).reverse().map(d=>`<option value="${d}"${d===L?' selected':''}>${esc(tgl(d))}</option>`).join('')}</select></div>
+ <div class="kpisx abk"><div class="kpi"><div class="lab">Hadir tercatat</div><b>${hadir.length}</b></div><div class="kpi"><div class="lab">Aktif tidak hadir</div><b style="color:var(--brick)">${absent.length}</b></div><div class="kpi"><div class="lab">Absen 2+ minggu</div><b>${lama.length}</b></div><div class="kpi"><div class="lab">Tamu &amp; orang baru</div><b style="color:var(--pri)">${baru.length}</b></div></div>
+ <div class="abgrid">${card('Tidak hadir minggu ini',absent.length+' orang',absHtml+(jauh?`<p class="note">${jauh} kaum saleh aktif lain sudah lebih dari 3 bulan tidak hadir dan tidak dimasukkan ke daftar ini.</p>`:''))}
+ ${card('Perlu dikunjungi',lama.length+' orang, absen 2+ minggu berturut',lama.length?`<ul>${lama.map(x=>li(x.p,x.n+' minggu · '+(x.p.tempat||''))).join('')}</ul>`:'<p class="note">Tidak ada.</p>')}
+ ${card('Kembali setelah lama absen',back.length+' orang',back.length?`<ul>${back.map(x=>li(x.p,'setelah '+x.n+' minggu')).join('')}</ul>`:'<p class="note">Tidak ada minggu ini.</p>')}
+ ${card('Tamu dan orang baru',baru.length+' orang',baru.length?`<ul>${baru.map(p=>li(p,p.status==='Tamu'?'tamu':'baru')).join('')}</ul>`:'<p class="note">Tidak ada minggu ini.</p>')}</div>`;
+ $('abWeek').onchange=e=>{abWeek=e.target.value;abRender()};
+}
+window.__absen=async pw=>{
+ if(!window.ABSEN_URL)return;const box=$('absenBox');box.hidden=false;box.innerHTML='<p class="note">Memuat absensi…</p>';
+ try{const r=await fetch(window.ABSEN_URL+'?pin='+encodeURIComponent(pw),{cache:'no-store'});const j=await r.json();if(!j.ok)throw new Error(j.error);AB=j;abRender()}
+ catch(x){box.innerHTML='<p class="note">Absensi belum bisa dimuat'+(x.message==='pin'?' (kata sandi portal belum terdaftar di Google Sheet)':'')+'.</p>'}};
 /* ---------- notulen ---------- */
 const SL={belum:'Belum',proses:'Proses',selesai:'Selesai'};
 const isCat=t=>CATS.some(c=>c.id===t);
