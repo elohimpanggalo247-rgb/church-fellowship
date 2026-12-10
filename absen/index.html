@@ -215,7 +215,7 @@ function openSesi(){
  S=ls.get(key(),null);
  if(!S){S={hadir:[],baru:[],hitung:'',sentAt:null};
   const a=(D.att||{})[cfg.tanggal]||{};Object.keys(a).forEach(id=>{if(a[id]===cfg.tempat)S.hadir.push(id)})}
- fScope=cfg.tempat==='Gabungan'?'semua':'tempat';q='';$('q').value='';view='list';
+ fScope='semua';q='';$('q').value='';view='list';
  show('sMain');render()}
 const byId=()=>{const m={};D.people.forEach(p=>m[p.id]=p);return m};
 const disp=p=>p.panggilan&&p.panggilan.toLowerCase()!==p.nama.toLowerCase()?p.panggilan:p.nama;
@@ -228,7 +228,7 @@ function render(){
  $('vList').hidden=view!=='list';$('vGuest').hidden=view!=='guest';$('vSend').hidden=view!=='send';
  if(view==='list')renderList();if(view==='guest')renderGuest();if(view==='send')renderSend()}
 function renderList(){
- const sc=cfg.tempat==='Gabungan'?[['semua','Semua aktif'],['pasif','Termasuk pasif'],['tamu','Tamu lama']]:[['tempat','Jemaat '+cfg.tempat],['semua','Semua tempat'],['pasif','Termasuk pasif'],['tamu','Tamu lama']];
+ const sc=cfg.tempat==='Gabungan'?[['semua','Semua nama'],['pasif','Termasuk pasif'],['tamu','Tamu lama']]:[['semua','Semua nama'],['tempat','Jemaat '+cfg.tempat+' saja'],['pasif','Termasuk pasif'],['tamu','Tamu lama']];
  $('fScope').innerHTML=sc.map(([v,l])=>`<button data-v="${v}" aria-pressed="${fScope===v}">${esc(l)}</button>`).join('');
  [...$('fGender').children].forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===fG)));
  const H=new Set(S.hadir),wk=weeksBefore(),qq=q.toLowerCase();
