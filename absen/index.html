@@ -78,7 +78,8 @@ input:focus{border-color:var(--pri);box-shadow:0 0 0 3px color-mix(in srgb,var(-
 .count{background:var(--pri);color:#fff;border-radius:12px;padding:6px 14px;text-align:center;line-height:1.1;flex:none;min-width:72px}
 .count b{display:block;font-size:22px;font-variant-numeric:tabular-nums}
 .count small{font-size:11.5px;opacity:.9}
-.search{margin-top:12px}
+.search{margin-top:10px;height:48px!important}
+.chips.f:first-of-type{margin-top:12px}
 .chips.f{margin-top:10px}
 .list{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
 .person{width:100%;display:flex;align-items:center;gap:14px;text-align:left;border:1px solid var(--line);background:var(--panel);border-radius:12px;min-height:64px;padding:10px 14px;box-shadow:var(--sh)}
@@ -154,10 +155,10 @@ pre{white-space:pre-wrap;font:inherit;font-size:15px;background:var(--soft);bord
    <div class="count"><b id="cTick">0</b><small>dicentang</small></div>
   </div>
   <p class="sync" id="sync"></p>
+  <input type="search" class="search" id="q" placeholder="Cari nama atau panggilan…" autocomplete="off" enterkeyhint="search">
  </div>
 
  <div id="vList">
-  <input type="search" class="search" id="q" placeholder="Cari nama atau panggilan…" autocomplete="off">
   <div class="chips f" id="fGender"><button data-v="" aria-pressed="true">Semua</button><button data-v="L">Saudara</button><button data-v="P">Saudari</button></div>
   <div class="chips f" id="fScope"></div>
   <ul class="list" id="list"></ul>
@@ -290,6 +291,7 @@ const byId=()=>{const m={};D.people.forEach(p=>m[p.id]=p);return m};
 const disp=p=>p.panggilan&&p.panggilan.toLowerCase()!==p.nama.toLowerCase()?p.panggilan:p.nama;
 function weeksBefore(){return Object.keys(D.att||{}).filter(d=>d<cfg.tanggal).sort().slice(-4)}
 function render(){
+ $('q').hidden=view!=='list';
  $('wPlace').textContent=cfg.tempat==='Gabungan'?'Sidang gabungan':'Sidang '+cfg.tempat;
  $('wMeta').textContent=tglLong(cfg.tanggal)+' · '+cfg.pic;
  setCount();$('tList').textContent=S.hadir.length;$('tGuest').textContent=S.baru.length;
