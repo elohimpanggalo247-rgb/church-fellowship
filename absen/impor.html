@@ -17,7 +17,7 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 system-ui,sans-serif}
 .wrap{max-width:1280px;margin:0 auto;padding:24px 16px 60px}
 .lay{display:grid;grid-template-columns:minmax(0,1fr);gap:0 20px}
-@media(min-width:980px){.lay{grid-template-columns:340px minmax(0,1fr);align-items:start}.lay .side{position:sticky;top:16px}#kelola{grid-column:2;grid-row:1}}
+@media(min-width:980px){.lay{grid-template-columns:340px minmax(0,1fr);align-items:start}.lay .side{position:sticky;top:16px}.main{grid-column:2;grid-row:1}}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px;margin-bottom:14px}
 h1{font-size:28px;margin:0 0 6px}h2{font-size:19px;margin:0 0 8px}p{color:var(--mute);margin:0 0 10px}
 label{display:block;font-weight:600;font-size:15px;color:var(--mute);margin:12px 0 6px}
@@ -48,6 +48,12 @@ select{width:100%;min-height:50px;border:1px solid var(--line);background:var(--
 .prow .edit{grid-column:1/-1}
 .prow .pg{color:var(--mute)}
 .st{font-size:13px;font-weight:600;padding:2px 10px;border-radius:999px;background:var(--line)}
+.stb{width:auto;min-height:36px;margin:0;color:var(--ink);border:1px dashed color-mix(in srgb,var(--mute) 60%,transparent);cursor:pointer}.stb:hover{filter:brightness(.95)}
+.mobst{display:inline-flex}
+.act{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}
+.slist{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
+.slist li{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid var(--line);border-radius:14px;padding:10px 14px;background:var(--bg)}
+.slist small{display:block;color:var(--mute);font-size:14px}
 .st.Aktif{background:light-dark(#e5f3ea,#1b3024);color:var(--ok)}.st.Tamu{background:light-dark(#e7f2ef,#1b302d);color:light-dark(#22756c,#6cc0b3)}
 @media(min-width:980px){
  .thead{display:grid;grid-template-columns:minmax(0,2.4fr) 1fr .8fr .4fr .5fr 1.1fr 90px;gap:12px;padding:14px 14px 6px;color:var(--mute);font-size:13px;font-weight:600;border-bottom:1px solid var(--line)}
@@ -56,7 +62,7 @@ select{width:100%;min-height:50px;border:1px solid var(--line);background:var(--
  .plist li.prow:hover{background:var(--bg)}
  .plist li.prow.open{background:var(--bg)}
  .prow .d{display:block;font-size:15px}.prow .num{text-align:right;font-variant-numeric:tabular-nums}.prow .id{color:var(--mute);font-size:13px}
- .prow .mob{display:none}.prow .act{text-align:right}
+ .prow .mob{display:none}.mobst{display:none}
  .grp .plist li.prow{background:transparent}
 }
 </style>
@@ -86,6 +92,7 @@ select{width:100%;min-height:50px;border:1px solid var(--line);background:var(--
   </div>
  </div>
  </div>
+  <div class="main">
   <div class="card" id="kelola" hidden>
    <h2>Kelola jemaat</h2>
    <p>Ubah lokal sidang, status, atau nama. Gabungkan nama dobel (riwayat hadirnya disatukan), atau hapus yang keliru.</p>
@@ -100,6 +107,13 @@ select{width:100%;min-height:50px;border:1px solid var(--line);background:var(--
    <div class="thead"><span>Nama</span><span>Lokal</span><span>Status</span><span>JK</span><span>Hadir</span><span>ID Efata</span><span></span></div>
    <ul class="plist" id="kl"></ul>
   </div>
+  <div class="card" id="sesiCard" hidden>
+   <h2>Data absensi per Minggu</h2>
+   <p>Absen yang dikirim PIC lewat aplikasi. Hapus kalau keliru, misalnya data percobaan atau salah tanggal. Tamu atau kaum saleh baru yang hanya dicatat di absen itu ikut terhapus.</p>
+   <p class="msg" id="sm"></p>
+   <ul class="slist" id="sl"></ul>
+  </div>
+  </div>
  </div>
 </div>
 <script>
@@ -107,7 +121,7 @@ select{width:100%;min-height:50px;border:1px solid var(--line);background:var(--
 const $=id=>document.getElementById(id),DB=window.SidangDB;
 if(!DB||!DB.init())$('m1').textContent='Konfigurasi Firebase belum dipasang.';
 $('fLogin').onsubmit=async e=>{e.preventDefault();$('m1').textContent='Masuk…';
- try{await DB.login($('em').value.trim(),$('pw').value);$('m1').className='msg ok';$('m1').textContent='Masuk sebagai '+$('em').value.trim()+'.';$('tools').hidden=false;$('kelola').hidden=false;kLoad()}
+ try{await DB.login($('em').value.trim(),$('pw').value);$('m1').className='msg ok';$('m1').textContent='Masuk sebagai '+$('em').value.trim()+'.';$('tools').hidden=false;$('kelola').hidden=false;$('sesiCard').hidden=false;kLoad();sLoad()}
  catch(x){$('m1').className='msg';$('m1').textContent=x.message==='pin'?'Email atau kata sandi salah.':'Gagal: '+x.message}};
 const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 async function seed(pw){const r=await fetch('seed.enc.json',{cache:'no-store'});const e=await r.json();
@@ -128,9 +142,10 @@ async function kSave(fn,msg){const db=DB.raw().db,ref=db.doc('jemaat/daftar');
   fn(people,hapus,gabung);t.set(ref,{people,hapus,gabung,diubah:firebase.firestore.FieldValue.serverTimestamp()})});
  $('km').className='msg ok';$('km').textContent=msg;kOpen='';await kLoad();$('km').className='msg ok';$('km').textContent=msg}
 function kRow(p,extra){const c=K.cnt[p.id]||0;const open=kOpen===p.id;const jk=p.jk==='L'?'Laki-laki':'Perempuan';
- return `<li class="prow${open?' open':''}"><div class="c nm"><b class="${p.jk==='L'?'L':'P'}">${esc(p.nama)}</b>${p.panggilan?` <span class="pg">(${esc(p.panggilan)})</span>`:''}<small class="mob">${esc(p.tempat||'-')} · ${esc(p.status)} · ${jk} · hadir ${c} kali · ${esc(p.id)}</small></div>
- <div class="c d">${esc(p.tempat||'-')}</div><div class="c d"><span class="st ${esc(p.status)}">${esc(p.status)}</span></div><div class="c d">${p.jk==='L'?'L':'P'}</div><div class="c d num">${c}</div><div class="c d id">${esc(p.id)}</div>
- <div class="c act">${extra||`<button class="mini sec" data-e="${esc(p.id)}">${open?'Tutup':'Ubah'}</button>`}</div>${open?kForm(p):''}</li>`}
+ return `<li class="prow${open?' open':''}"><div class="c nm"><b class="${p.jk==='L'?'L':'P'}">${esc(p.nama)}</b>${p.panggilan?` <span class="pg">(${esc(p.panggilan)})</span>`:''}<small class="mob">${esc(p.tempat||'-')} · ${jk} · hadir ${c} kali · ${esc(p.id)}</small></div>
+ <div class="c d">${esc(p.tempat||'-')}</div><div class="c d">${stb(p)}</div><div class="c d">${p.jk==='L'?'L':'P'}</div><div class="c d num">${c}</div><div class="c d id">${esc(p.id)}</div>
+ <div class="c act">${extra||`<span class="mobst">${stb(p)}</span><button class="mini sec" data-e="${esc(p.id)}">${open?'Tutup':'Ubah'}</button>`}</div>${open?kForm(p):''}</li>`}
+function stb(p){const to=p.status==='Aktif'?'Pasif':'Aktif';return `<button class="st stb ${esc(p.status)}" data-t="${esc(p.id)}" data-to="${to}" title="Ketuk untuk jadi ${to}">${esc(p.status)} ⇄</button>`}
 function kForm(p){const o=(v,l)=>l.map(x=>`<option${x===v?' selected':''}>${x}</option>`).join('');
  return `<div class="edit"><label>Nama</label><input id="e_nama" value="${esc(p.nama)}"><label>Panggilan</label><input id="e_pg" value="${esc(p.panggilan)}">
  <div class="row"><div><label>Lokal sidang</label><select id="e_tp">${o(p.tempat,['Palembang','Banyuasin','Indralaya','Belitang'])}</select></div><div><label>Status</label><select id="e_st">${o(p.status,['Aktif','Pasif','Tamu'])}</select></div><div><label>JK</label><select id="e_jk"><option value="L"${p.jk==='L'?' selected':''}>Laki-laki</option><option value="P"${p.jk!=='L'?' selected':''}>Perempuan</option></select></div></div>
@@ -145,6 +160,8 @@ function kRender(){if(!K)return;const q=norm($('kq').value),t=$('kt').value,st=$
 ['kq','kt','ks'].forEach(i=>$(i).addEventListener('input',kRender));
 $('kd').onclick=()=>{kDob=!kDob;$('kd').setAttribute('aria-pressed',kDob);kRender()};
 $('kl').onclick=async e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.t){const id=b.dataset.t,to=b.dataset.to,nm=(K.people.find(x=>x.id===id)||{}).nama||'';b.disabled=true;b.textContent='…';
+  try{await kSave(people=>{const p=people.find(x=>x.id===id);if(p)p.status=to},nm+' sekarang '+to+'.')}catch(x){$('km').className='msg';$('km').textContent='Gagal: '+(x.code||x.message);kRender()}return}
  if(b.dataset.e){kOpen=kOpen===b.dataset.e?'':b.dataset.e;kRender();return}
  if(b.dataset.s){const id=b.dataset.s,f={nama:$('e_nama').value.trim(),panggilan:$('e_pg').value.trim(),tempat:$('e_tp').value,status:$('e_st').value,jk:$('e_jk').value};if(!f.nama)return;
   b.disabled=true;try{await kSave(people=>{const p=people.find(x=>x.id===id);if(p)Object.assign(p,f)},f.nama+' disimpan.')}catch(x){$('km').className='msg';$('km').textContent='Gagal menyimpan: '+(x.code||x.message)}return}
@@ -153,6 +170,22 @@ $('kl').onclick=async e=>{const b=e.target.closest('button');if(!b)return;
  if(b.dataset.k){const keep=b.dataset.k,drop=b.dataset.g.split(',').filter(x=>x!==keep);
   if(!b.dataset.c){b.dataset.c=1;b.textContent='Ketuk lagi untuk menggabungkan';return}
   try{await kSave((people,hapus,gabung)=>{const kp=people.find(x=>x.id===keep);drop.forEach(id=>{const i=people.findIndex(x=>x.id===id);if(i>=0){const p=people[i];if(kp&&!kp.panggilan&&p.panggilan)kp.panggilan=p.panggilan;if(kp&&kp.status!=='Aktif'&&p.status==='Aktif')kp.status='Aktif';people.splice(i,1)}if(!hapus.includes(id))hapus.push(id);gabung[id]=keep;Object.keys(gabung).forEach(k=>{if(gabung[k]===id)gabung[k]=keep})})},'Digabungkan. Riwayat hadir sudah disatukan.')}catch(x){$('km').className='msg';$('km').textContent='Gagal: '+(x.code||x.message)}}};
+/* ---------- data absensi per minggu ---------- */
+const BL=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+const tgl=s=>{const[y,m,d]=s.split('-').map(Number);return d+' '+BL[m-1]+' '+y};
+let SS=[];
+async function sLoad(){$('sm').className='msg';$('sm').textContent='Memuat…';
+ try{const q=await DB.raw().db.collection('sesi').where('tanggal','>=','2000-01-01').get();SS=[];q.forEach(d=>{const x=d.data();if(x&&x.tanggal)SS.push(x)});
+  SS.sort((a,b)=>b.tanggal.localeCompare(a.tanggal)||a.tempat.localeCompare(b.tempat));$('sm').textContent='';sRender()}
+ catch(x){$('sm').textContent='Gagal memuat: '+(x.code||x.message)}}
+function sRender(){
+ $('sl').innerHTML=SS.length?SS.map(x=>{const nb=(x.baru||[]).length,nh=(x.hadir||[]).length;const k=x.tanggal+'_'+x.tempat;
+  return `<li><div><b>${esc(tgl(x.tanggal))} · ${esc(x.tempat==='Gabungan'?'Sidang gabungan':x.tempat)}</b><small>PIC ${esc(x.pic||'-')} · ${nh} hadir${nb?' (termasuk '+nb+' tamu/baru)':''}${x.hitung!==''&&x.hitung!=null?' · hitung kepala '+esc(x.hitung):''}</small></div><button class="mini del" data-x="${esc(k)}">Hapus</button></li>`}).join(''):'<li>Belum ada absen yang dikirim dari aplikasi.</li>'}
+$('sl').onclick=async e=>{const b=e.target.closest('button[data-x]');if(!b)return;
+ if(!b.dataset.c){b.dataset.c=1;b.textContent='Yakin? Ketuk lagi';return}
+ b.disabled=true;b.textContent='Menghapus…';
+ try{await DB.raw().db.doc('sesi/'+b.dataset.x).delete();$('sm').className='msg ok';$('sm').textContent='Absen '+b.dataset.x.replace('_',' ')+' dihapus.';await sLoad();$('sm').className='msg ok';$('sm').textContent='Absen dihapus.';kLoad()}
+ catch(x){$('sm').className='msg';$('sm').textContent='Gagal menghapus: '+(x.code||x.message);b.disabled=false}};
 $('bImp').onclick=async()=>{const m=$('m2'),b=$('bImp');m.className='msg';
  if(!b.dataset.k){const ex=await DB.raw().db.doc('jemaat/daftar').get().catch(()=>null);if(ex&&ex.exists){b.dataset.k=1;b.textContent='Data jemaat sudah ada. Ketuk lagi untuk menimpa';return}}
  m.textContent='Membuka data…';b.disabled=true;
