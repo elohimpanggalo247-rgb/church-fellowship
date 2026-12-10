@@ -43,7 +43,8 @@ select{width:100%;min-height:50px;border:1px solid var(--line);background:var(--
 .edit label{margin-top:8px}
 .note{color:var(--mute);font-size:14px;margin:12px 0 0}
 .thead{display:none}
-.prow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:center}
+.prow{display:grid;grid-template-columns:minmax(0,1fr);gap:8px 12px;align-items:center}
+.prow .act{justify-content:flex-start}
 .prow .d{display:none}
 .prow .edit{grid-column:1/-1}
 .prow .pg{color:var(--mute)}
@@ -56,15 +57,23 @@ select{width:100%;min-height:50px;border:1px solid var(--line);background:var(--
 .slist small{display:block;color:var(--mute);font-size:14px}
 .st.Aktif{background:light-dark(#e5f3ea,#1b3024);color:var(--ok)}.st.Tamu{background:light-dark(#e7f2ef,#1b302d);color:light-dark(#22756c,#6cc0b3)}
 @media(min-width:980px){
- .thead{display:grid;grid-template-columns:minmax(0,2.4fr) 1fr .8fr .4fr .5fr 1.1fr 90px;gap:12px;padding:14px 14px 6px;color:var(--mute);font-size:13px;font-weight:600;border-bottom:1px solid var(--line)}
+ .thead{display:grid;grid-template-columns:minmax(0,2.4fr) 1fr .8fr .4fr .5fr 1.1fr 180px;gap:12px;padding:14px 14px 6px;color:var(--mute);font-size:13px;font-weight:600;border-bottom:1px solid var(--line)}
  .plist{gap:0;margin-top:0}
- .plist li.prow{grid-template-columns:minmax(0,2.4fr) 1fr .8fr .4fr .5fr 1.1fr 90px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;padding:10px 14px}
+ .plist li.prow{grid-template-columns:minmax(0,2.4fr) 1fr .8fr .4fr .5fr 1.1fr 180px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;padding:10px 14px}
  .plist li.prow:hover{background:var(--bg)}
  .plist li.prow.open{background:var(--bg)}
  .prow .d{display:block;font-size:15px}.prow .num{text-align:right;font-variant-numeric:tabular-nums}.prow .id{color:var(--mute);font-size:13px}
- .prow .mob{display:none}.mobst{display:none}
+ .prow .mob{display:none}.mobst{display:none}.prow .act{justify-content:flex-end}
  .grp .plist li.prow{background:transparent}
 }
+.act .mini{white-space:nowrap}
+dialog{border:0;border-radius:20px;padding:24px;max-width:420px;width:calc(100% - 32px);background:var(--panel);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.3)}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+dialog h3{margin:0 0 8px;font-size:20px}
+dialog p{margin:0 0 4px;color:var(--mute)}
+dialog .row{margin-top:18px;flex-wrap:nowrap}
+dialog button{margin:0}
+dialog button.danger{background:var(--warn)}
 </style>
 </head>
 <body>
@@ -116,9 +125,13 @@ select{width:100%;min-height:50px;border:1px solid var(--line);background:var(--
   </div>
  </div>
 </div>
+<dialog id="dlg"><h3 id="dT"></h3><p id="dM"></p><div class="row"><button class="sec" id="dNo" type="button">Batal</button><button class="danger" id="dOk" type="button">Hapus</button></div></dialog>
 <script>
 {
 const $=id=>document.getElementById(id),DB=window.SidangDB;
+function ask(t,m,ok){return new Promise(res=>{const d=$('dlg');$('dT').textContent=t;$('dM').textContent=m;$('dOk').textContent=ok||'Hapus';
+ const done=v=>{d.close();$('dOk').onclick=$('dNo').onclick=d.oncancel=null;res(v)};$('dOk').onclick=()=>done(true);$('dNo').onclick=()=>done(false);d.oncancel=e=>{e.preventDefault();done(false)};
+ d.onclick=e=>{if(e.target===d)done(false)};d.showModal();$('dNo').focus()})}
 if(!DB||!DB.init())$('m1').textContent='Konfigurasi Firebase belum dipasang.';
 $('fLogin').onsubmit=async e=>{e.preventDefault();$('m1').textContent='Masuk…';
  try{await DB.login($('em').value.trim(),$('pw').value);$('m1').className='msg ok';$('m1').textContent='Masuk sebagai '+$('em').value.trim()+'.';$('tools').hidden=false;$('kelola').hidden=false;$('sesiCard').hidden=false;kLoad();sLoad()}
@@ -144,12 +157,12 @@ async function kSave(fn,msg){const db=DB.raw().db,ref=db.doc('jemaat/daftar');
 function kRow(p,extra){const c=K.cnt[p.id]||0;const open=kOpen===p.id;const jk=p.jk==='L'?'Laki-laki':'Perempuan';
  return `<li class="prow${open?' open':''}"><div class="c nm"><b class="${p.jk==='L'?'L':'P'}">${esc(p.nama)}</b>${p.panggilan?` <span class="pg">(${esc(p.panggilan)})</span>`:''}<small class="mob">${esc(p.tempat||'-')} · ${jk} · hadir ${c} kali · ${esc(p.id)}</small></div>
  <div class="c d">${esc(p.tempat||'-')}</div><div class="c d">${stb(p)}</div><div class="c d">${p.jk==='L'?'L':'P'}</div><div class="c d num">${c}</div><div class="c d id">${esc(p.id)}</div>
- <div class="c act">${extra||`<span class="mobst">${stb(p)}</span><button class="mini sec" data-e="${esc(p.id)}">${open?'Tutup':'Ubah'}</button>`}</div>${open?kForm(p):''}</li>`}
+ <div class="c act">${extra||`<span class="mobst">${stb(p)}</span><button class="mini sec" data-e="${esc(p.id)}">${open?'Tutup':'Ubah'}</button><button class="mini del" data-h="${esc(p.id)}">Hapus</button>`}</div>${open?kForm(p):''}</li>`}
 function stb(p){const to=p.status==='Aktif'?'Pasif':'Aktif';return `<button class="st stb ${esc(p.status)}" data-t="${esc(p.id)}" data-to="${to}" title="Ketuk untuk jadi ${to}">${esc(p.status)} ⇄</button>`}
 function kForm(p){const o=(v,l)=>l.map(x=>`<option${x===v?' selected':''}>${x}</option>`).join('');
  return `<div class="edit"><label>Nama</label><input id="e_nama" value="${esc(p.nama)}"><label>Panggilan</label><input id="e_pg" value="${esc(p.panggilan)}">
  <div class="row"><div><label>Lokal sidang</label><select id="e_tp">${o(p.tempat,['Palembang','Banyuasin','Indralaya','Belitang'])}</select></div><div><label>Status</label><select id="e_st">${o(p.status,['Aktif','Pasif','Tamu'])}</select></div><div><label>JK</label><select id="e_jk"><option value="L"${p.jk==='L'?' selected':''}>Laki-laki</option><option value="P"${p.jk!=='L'?' selected':''}>Perempuan</option></select></div></div>
- <div class="row" style="margin-top:12px"><button class="mini" data-s="${esc(p.id)}">Simpan</button><button class="mini del" data-h="${esc(p.id)}">Hapus nama ini</button></div></div>`}
+ <div class="row" style="margin-top:12px"><button class="mini" data-s="${esc(p.id)}">Simpan</button></div></div>`}
 function kRender(){if(!K)return;const q=norm($('kq').value),t=$('kt').value,st=$('ks').value;
  const by=(k,v)=>K.people.filter(p=>p[k]===v).length;$('kc').textContent=`${K.people.length} nama · Aktif ${by('status','Aktif')} · Pasif ${by('status','Pasif')} · Tamu ${by('status','Tamu')} · Palembang ${by('tempat','Palembang')} · Banyuasin ${by('tempat','Banyuasin')} · Indralaya ${by('tempat','Indralaya')} · Belitang ${by('tempat','Belitang')}`;
  let ps=K.people.filter(p=>(!t||p.tempat===t)&&(!st||p.status===st)&&(!q||norm(p.nama+p.panggilan).includes(q)||norm(p.nama).includes(q)));
@@ -165,7 +178,8 @@ $('kl').onclick=async e=>{const b=e.target.closest('button');if(!b)return;
  if(b.dataset.e){kOpen=kOpen===b.dataset.e?'':b.dataset.e;kRender();return}
  if(b.dataset.s){const id=b.dataset.s,f={nama:$('e_nama').value.trim(),panggilan:$('e_pg').value.trim(),tempat:$('e_tp').value,status:$('e_st').value,jk:$('e_jk').value};if(!f.nama)return;
   b.disabled=true;try{await kSave(people=>{const p=people.find(x=>x.id===id);if(p)Object.assign(p,f)},f.nama+' disimpan.')}catch(x){$('km').className='msg';$('km').textContent='Gagal menyimpan: '+(x.code||x.message)}return}
- if(b.dataset.h){if(!b.dataset.c){b.dataset.c=1;b.textContent='Yakin hapus? Ketuk lagi';return}const id=b.dataset.h;
+ if(b.dataset.h){const id=b.dataset.h,pp=K.people.find(x=>x.id===id)||{},c=K.cnt[id]||0;
+  if(!await ask('Hapus '+(pp.nama||'nama ini')+'?',(pp.tempat||'')+' · '+(pp.status||'')+' · hadir '+c+' kali. Nama ini hilang dari daftar absen dan laporan. Tidak bisa dibatalkan.'))return;b.disabled=true;
   try{await kSave((people,hapus)=>{const i=people.findIndex(x=>x.id===id);if(i>=0)people.splice(i,1);if(!hapus.includes(id))hapus.push(id)},'Nama dihapus.')}catch(x){$('km').className='msg';$('km').textContent='Gagal: '+(x.code||x.message)}return}
  if(b.dataset.k){const keep=b.dataset.k,drop=b.dataset.g.split(',').filter(x=>x!==keep);
   if(!b.dataset.c){b.dataset.c=1;b.textContent='Ketuk lagi untuk menggabungkan';return}
@@ -182,7 +196,8 @@ function sRender(){
  $('sl').innerHTML=SS.length?SS.map(x=>{const nb=(x.baru||[]).length,nh=(x.hadir||[]).length;const k=x.tanggal+'_'+x.tempat;
   return `<li><div><b>${esc(tgl(x.tanggal))} · ${esc(x.tempat==='Gabungan'?'Sidang gabungan':x.tempat)}</b><small>PIC ${esc(x.pic||'-')} · ${nh} hadir${nb?' (termasuk '+nb+' tamu/baru)':''}${x.hitung!==''&&x.hitung!=null?' · hitung kepala '+esc(x.hitung):''}</small></div><button class="mini del" data-x="${esc(k)}">Hapus</button></li>`}).join(''):'<li>Belum ada absen yang dikirim dari aplikasi.</li>'}
 $('sl').onclick=async e=>{const b=e.target.closest('button[data-x]');if(!b)return;
- if(!b.dataset.c){b.dataset.c=1;b.textContent='Yakin? Ketuk lagi';return}
+ const x0=SS.find(x=>x.tanggal+'_'+x.tempat===b.dataset.x)||{};
+ if(!await ask('Hapus absen ini?',tgl(x0.tanggal||'')+' · '+(x0.tempat==='Gabungan'?'Sidang gabungan':x0.tempat)+' · '+((x0.hadir||[]).length)+' hadir. Semua centangan di absen ini terhapus. Tidak bisa dibatalkan.'))return;
  b.disabled=true;b.textContent='Menghapus…';
  try{await DB.raw().db.doc('sesi/'+b.dataset.x).delete();$('sm').className='msg ok';$('sm').textContent='Absen '+b.dataset.x.replace('_',' ')+' dihapus.';await sLoad();$('sm').className='msg ok';$('sm').textContent='Absen dihapus.';kLoad()}
  catch(x){$('sm').className='msg';$('sm').textContent='Gagal menghapus: '+(x.code||x.message);b.disabled=false}};
