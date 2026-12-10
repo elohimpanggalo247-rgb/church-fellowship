@@ -200,8 +200,10 @@ dialog button.danger{background:var(--warn);border-color:var(--warn)}
 .tiles.t4 .tile:nth-child(5){grid-column:auto}
 .seg{display:flex;gap:6px;overflow-x:auto;padding:14px 20px;border-bottom:1px solid var(--line)}
 .seg button{flex:none;height:36px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-weight:600;font-size:14px;white-space:nowrap}
-.seg button b{font-variant-numeric:tabular-nums;color:var(--mute);margin-left:4px}
-.seg button[aria-pressed=true]{background:var(--pri);border-color:var(--pri);color:#fff}.seg button[aria-pressed=true] b{color:#fff}
+.seg button{display:inline-flex;align-items:center;gap:8px}
+.seg button b{display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 7px;border-radius:999px;background:#dc2626;color:#fff;font-size:12.5px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1}
+.seg button b.z{background:var(--line);color:var(--mute)}
+.seg button[aria-pressed=true]{background:var(--pri);border-color:var(--pri);color:#fff}.seg button[aria-pressed=true] b{background:#fff;color:#dc2626}.seg button[aria-pressed=true] b.z{background:rgba(255,255,255,.3);color:#fff}
 .lg{padding:14px 20px;border-bottom:1px solid var(--line)}.lg:last-child{border-bottom:0}
 .lg h3{margin:0 0 8px;font-size:14px}.lg h3 small{color:var(--mute);font-weight:500}
 .lcols{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}@media(min-width:700px){.lcols{grid-template-columns:1fr 1fr}}
@@ -232,7 +234,7 @@ dialog button.danger{background:var(--warn);border-color:var(--warn)}
   </div>
   <nav id="menu">
    <a href="#ringkasan" data-p="ringkasan"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>Ringkasan</a>
-   <a href="#jemaat" data-p="jemaat"><svg class="i" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/></svg>Jemaat</a>
+   <a href="#jemaat" data-p="jemaat"><svg class="i" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/></svg>Kaum Saleh</a>
    <a href="#absen" data-p="absen"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="17" rx="2"/><path d="M8 2.5v3M16 2.5v3M4 9h16M8.5 14.5l2.5 2.5 4.5-4.5"/></svg>Data absen</a>
    <a href="#laporan" data-p="laporan"><svg class="i" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Laporan</a>
    <a href="#impor" data-p="impor"><svg class="i" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 19h16"/></svg>Impor &amp; unduh</a>
@@ -253,7 +255,7 @@ dialog button.danger{background:var(--warn);border-color:var(--warn)}
    <div class="card"><h2>Absen terakhir</h2><p style="font-size:14px">Enam absen terbaru yang dikirim PIC.</p><ul class="slist" id="rLast"></ul></div>
   </section>
   <section id="pJemaat" class="page" hidden>
-   <header class="ph"><div><h1>Jemaat</h1><p>Ubah lokal, status, atau nama. Gabungkan nama dobel, atau hapus yang keliru.</p></div></header>
+   <header class="ph"><div><h1>Kaum Saleh</h1><p>Ubah lokal, status, atau nama. Gabungkan nama dobel, atau hapus yang keliru.</p></div></header>
    <div class="card flush" id="kelola">
     <div class="tb">
      <input id="kq" class="grow" type="search" placeholder="Cari nama atau panggilan">
@@ -288,7 +290,7 @@ dialog button.danger{background:var(--warn);border-color:var(--warn)}
    <div class="two">
     <div class="card">
      <h2>Impor data awal</h2>
-     <p>Memasukkan 403 nama kaum saleh dan riwayat hadir Jan–Okt 2026 ke Firebase. Cukup sekali. Kalau sudah pernah diimpor, data jemaat akan ditimpa.</p>
+     <p>Memasukkan 403 nama kaum saleh dan riwayat hadir Jan–Okt 2026 ke Firebase. Cukup sekali. Kalau sudah pernah diimpor, data kaum saleh akan ditimpa.</p>
      <label for="pp">Kata sandi portal</label><input id="pp" type="password">
      <button id="bImp" type="button">Impor data awal</button><p class="msg" id="m2"></p>
     </div>
@@ -355,7 +357,7 @@ function lRender(){if(!K)return;const W=weeks();const sel=$('lw');
  $('lBaru').innerHTML=`<div class="lcols"><div><h4>Nama baru (${bF.length})</h4>${bF.length?`<ul class="nl">${bF.map(n=>li(n.nama,(n.jenis==='Tamu'?'Tamu':'Kaum saleh baru')+' · '+(n.sesi==='Gabungan'?'gabungan':n.sesi)+(n.ket?' · '+n.ket:''))).join('')}</ul>`:'<p class="empty">Tidak ada.</p>'}</div>
   <div><h4>Tamu lama yang hadir (${tamuLama.length})</h4>${tamuLama.length?`<ul class="nl">${tamuLama.sort((a,b)=>a.nama.localeCompare(b.nama,'id')).map(p=>li(p.nama,placeOf(p.id,A[p.id],pm)||'')).join('')}</ul>`:'<p class="empty">Tidak ada.</p>'}</div></div>`;
  const T={all:'Semua',1:'Baru Minggu ini',2:'2 Minggu',3:'3 Minggu',4:'4 Minggu',5:'Lebih dari 4'};
- $('lSeg').innerHTML=['all','1','2','3','4','5'].map(k=>`<button data-b="${k}" aria-pressed="${lB===k}">${T[k]}<b>${B[k].length}</b></button>`).join('');
+ $('lSeg').innerHTML=['all','1','2','3','4','5'].map(k=>`<button data-b="${k}" aria-pressed="${lB===k}">${T[k]}<b class="${B[k].length?'':'z'}">${B[k].length}</b></button>`).join('');
  const L=B[lB]||[];const grp=lt?[lt]:PL;
  $('lAbs').innerHTML=L.length?grp.map(pl=>{const g=L.filter(x=>(x.p.tempat||'Palembang')===pl).sort((a,b)=>b.k-a.k||a.p.nama.localeCompare(b.p.nama,'id'));if(!g.length)return'';
   const col=(t,a)=>`<div><h4>${t} (${a.length})</h4>${a.length?`<ul class="nl">${a.map(x=>li(x.p.nama,(x.k>1?x.k+' Minggu · ':'')+(x.last?'terakhir '+tgl(x.last):'belum pernah tercatat'))).join('')}</ul>`:'<p class="empty">–</p>'}</div>`;
@@ -452,7 +454,7 @@ $('sl').onclick=async e=>{const v=e.target.closest('button[data-v]');if(v){sOpen
  try{await DB.raw().db.doc('sesi/'+b.dataset.x).delete();$('sm').className='msg ok';$('sm').textContent='Absen '+b.dataset.x.replace('_',' ')+' dihapus.';await sLoad();$('sm').className='msg ok';$('sm').textContent='Absen dihapus.';kLoad()}
  catch(x){$('sm').className='msg';$('sm').textContent='Gagal menghapus: '+(x.code||x.message);b.disabled=false}};
 $('bImp').onclick=async()=>{const m=$('m2'),b=$('bImp');m.className='msg';
- if(!b.dataset.k){const ex=await DB.raw().db.doc('jemaat/daftar').get().catch(()=>null);if(ex&&ex.exists){b.dataset.k=1;b.textContent='Data jemaat sudah ada. Ketuk lagi untuk menimpa';return}}
+ if(!b.dataset.k){const ex=await DB.raw().db.doc('jemaat/daftar').get().catch(()=>null);if(ex&&ex.exists){b.dataset.k=1;b.textContent='Data kaum saleh sudah ada. Ketuk lagi untuk menimpa';return}}
  m.textContent='Membuka data…';b.disabled=true;
  try{const d=await seed($('pp').value);const db=DB.raw().db,ts=firebase.firestore.FieldValue.serverTimestamp();
   await db.doc('jemaat/daftar').set({people:d.jemaat.people,diubah:ts});
