@@ -15,9 +15,6 @@
 :root{color-scheme:light dark;--bg:light-dark(#f6f5f2,#141618);--panel:light-dark(#fff,#1d2023);--ink:light-dark(#1d2125,#eceae6);--mute:light-dark(#5c6269,#a6acb3);--line:light-dark(#e6e2db,#2c3034);--hi:light-dark(#22756c,#1d5c55);--warn:light-dark(#bf4f3e,#ec8b78);--ok:light-dark(#2b7a4b,#74c995)}
 *{box-sizing:border-box}[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 system-ui,sans-serif}
-.wrap{max-width:1280px;margin:0 auto;padding:24px 16px 60px}
-.lay{display:grid;grid-template-columns:minmax(0,1fr);gap:0 20px}
-@media(min-width:980px){.lay{grid-template-columns:340px minmax(0,1fr);align-items:start}.lay .side{position:sticky;top:16px}.main{grid-column:2;grid-row:1}}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px;margin-bottom:14px}
 h1{font-size:28px;margin:0 0 6px}h2{font-size:19px;margin:0 0 8px}p{color:var(--mute);margin:0 0 10px}
 label{display:block;font-weight:600;font-size:15px;color:var(--mute);margin:12px 0 6px}
@@ -81,36 +78,73 @@ dialog button.danger{background:var(--warn)}
 .thead button[aria-sort=ascending]::after{content:"▲";font-size:10px}
 .thead button[aria-sort=descending]::after{content:"▼";font-size:10px}
 @media(min-width:980px){.mobsort{display:none}}
+.login{min-height:100svh;display:grid;place-items:center;padding:24px 16px}
+.lcard{width:100%;max-width:400px;padding:28px}
+.brand{display:flex;align-items:center;gap:12px;margin-bottom:8px}.brand img{width:40px;height:40px;border-radius:10px}
+.brand b{display:block;font-size:18px}.brand small{color:var(--mute);font-size:13px}
+.app{min-height:100svh}
+.nav{background:var(--panel);border-bottom:1px solid var(--line);padding:12px 16px 0;position:sticky;top:0;z-index:5}
+.nav .brand{margin:0}
+.nav nav{display:flex;gap:4px;overflow-x:auto;margin:10px -16px 0;padding:0 16px}
+.nav nav a{flex:none;text-decoration:none;color:var(--mute);font-weight:600;font-size:15px;padding:10px 12px;border-bottom:3px solid transparent;display:flex;gap:8px;align-items:center}
+.nav nav a[aria-current=page]{color:var(--ink);border-color:var(--hi)}
+.ic{width:22px;text-align:center;font-size:15px}
+.who{position:absolute;top:14px;right:16px;display:flex;align-items:center;gap:10px}
+.who small{display:none;color:var(--mute)}
+.main{padding:20px 16px 60px;max-width:1240px}
+.main h1{margin-bottom:14px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:14px}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px}
+.tile b{display:block;font-size:32px;line-height:1.1;font-variant-numeric:tabular-nums}.tile span{color:var(--mute);font-size:14px}
+.two{display:grid;gap:14px}
+.names{grid-column:1/-1;display:grid;gap:4px 16px;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));margin-top:8px;padding-top:10px;border-top:1px solid var(--line);font-size:15px}
+.names h4{grid-column:1/-1;margin:6px 0 2px;font-size:13px;color:var(--mute)}
+.slist li{flex-wrap:wrap}.slist li .names{flex:1 0 100%}.slist .acts{display:flex;gap:6px}
+@media(min-width:980px){
+ .app{display:grid;grid-template-columns:240px minmax(0,1fr)}
+ .nav{position:sticky;top:0;height:100svh;border-bottom:0;border-right:1px solid var(--line);padding:22px 14px;display:flex;flex-direction:column}
+ .nav nav{flex-direction:column;margin:24px 0 0;padding:0;overflow:visible}
+ .nav nav a{border:0;border-radius:10px;padding:11px 12px}
+ .nav nav a:hover{background:var(--bg);color:var(--ink)}
+ .nav nav a[aria-current=page]{background:color-mix(in srgb,var(--hi) 14%,transparent);color:var(--hi)}
+ .who{position:static;margin-top:auto;flex-direction:column;align-items:stretch;border-top:1px solid var(--line);padding-top:14px}
+ .who small{display:block;overflow-wrap:anywhere}
+ .who .mini{width:100%}
+ .main{padding:32px 36px 60px}
+ .two{grid-template-columns:1fr 1fr;align-items:start}
+}
 </style>
 </head>
 <body>
-<div class="wrap">
- <h1>Admin Absensi Sidang</h1>
- <p>Khusus Elohim. Masuk dengan akun admin Firebase.</p>
- <div class="lay">
- <div class="side">
- <form class="card" id="fLogin">
+<div class="login" id="vLogin">
+ <form class="card lcard" id="fLogin">
+  <div class="brand"><img src="../icon.svg" alt=""><div><b>Admin Absensi</b><small>Sidang Sumatera Selatan</small></div></div>
   <label for="em">Email admin</label><input id="em" type="email" value="elohimpanggalo247@gmail.com" autocomplete="username">
-  <label for="pw">Kata sandi admin</label><input id="pw" type="password" autocomplete="current-password">
+  <label for="pw">Kata sandi</label><input id="pw" type="password" autocomplete="current-password">
   <button>Masuk</button><p class="msg" id="m1"></p>
  </form>
- <div id="tools" hidden>
-  <div class="card">
-   <h2>Impor data awal</h2>
-   <p>Memasukkan 403 nama kaum saleh dan riwayat hadir Jan–Okt 2026 ke Firebase. Cukup sekali. Kalau sudah pernah diimpor, data jemaat akan ditimpa.</p>
-   <label for="pp">Kata sandi portal (untuk membuka data awal)</label><input id="pp" type="password">
-   <button id="bImp">Impor data awal</button><p class="msg" id="m2"></p>
-  </div>
-  <div class="card">
-   <h2>Unduh rekap absensi</h2>
-   <p>File CSV (bisa dibuka di Excel): satu baris per orang, satu kolom per Minggu, berisi tempat hadir.</p>
-   <button class="sec" id="bCsv">Unduh rekap (CSV)</button><p class="msg" id="m3"></p>
-  </div>
- </div>
- </div>
-  <div class="main">
-  <div class="card" id="kelola" hidden>
-   <h2>Kelola jemaat</h2>
+</div>
+<div class="app" id="app" hidden>
+ <aside class="nav">
+  <div class="brand"><img src="../icon.svg" alt=""><div><b>Admin Absensi</b><small>Sidang Sumsel</small></div></div>
+  <nav id="menu">
+   <a href="#ringkasan" data-p="ringkasan"><span class="ic">◧</span>Ringkasan</a>
+   <a href="#jemaat" data-p="jemaat"><span class="ic">☰</span>Jemaat</a>
+   <a href="#absen" data-p="absen"><span class="ic">✓</span>Data absen</a>
+   <a href="#impor" data-p="impor"><span class="ic">⇅</span>Impor &amp; unduh</a>
+  </nav>
+  <div class="who"><small id="uEm"></small><button class="mini sec" id="bOut" type="button">Keluar</button></div>
+ </aside>
+ <main class="main">
+  <section id="pRingkasan" class="page">
+   <h1>Ringkasan</h1>
+   <p id="rSub">Memuat…</p>
+   <div class="tiles" id="rTiles"></div>
+   <div class="card"><h2>Absen terakhir</h2><ul class="slist" id="rLast"></ul></div>
+  </section>
+  <section id="pJemaat" class="page" hidden>
+  <h1>Jemaat</h1>
+  <div class="card" id="kelola">
    <p>Ubah lokal sidang, status, atau nama. Gabungkan nama dobel (riwayat hadirnya disatukan), atau hapus yang keliru.</p>
    <input id="kq" type="search" placeholder="Cari nama atau panggilan">
    <div class="row" style="margin-top:10px">
@@ -124,14 +158,33 @@ dialog button.danger{background:var(--warn)}
    <div class="thead" id="kh"><button data-o="nama">Nama</button><button data-o="tempat">Lokal</button><button data-o="status">Status</button><button data-o="jk">JK</button><button data-o="hadir" class="num">Hadir</button><button data-o="id">ID Efata</button><span></span></div>
    <ul class="plist" id="kl"></ul>
   </div>
-  <div class="card" id="sesiCard" hidden>
-   <h2>Data absensi per Minggu</h2>
-   <p>Absen yang dikirim PIC lewat aplikasi. Hapus kalau keliru, misalnya data percobaan atau salah tanggal. Tamu atau kaum saleh baru yang hanya dicatat di absen itu ikut terhapus.</p>
+  </section>
+  <section id="pAbsen" class="page" hidden>
+  <h1>Data absen</h1>
+  <div class="card" id="sesiCard">
+   <p>Absen yang dikirim PIC lewat aplikasi, terbaru di atas. Ketuk "Lihat nama" untuk melihat siapa saja yang hadir. Hapus kalau keliru, misalnya data percobaan atau salah tanggal; tamu atau kaum saleh baru yang hanya dicatat di absen itu ikut terhapus.</p>
+   <div class="row"><select id="sf"><option value="">Semua tempat</option><option>Palembang</option><option>Banyuasin</option><option>Indralaya</option><option>Belitang</option><option value="Gabungan">Sidang gabungan</option></select><button class="sec" id="bRef" type="button" style="margin:0;flex:0 0 auto;width:auto;padding:0 18px">Muat ulang</button></div>
    <p class="msg" id="sm"></p>
    <ul class="slist" id="sl"></ul>
   </div>
+  </section>
+  <section id="pImpor" class="page" hidden>
+  <h1>Impor &amp; unduh</h1>
+  <div class="two">
+  <div class="card">
+   <h2>Impor data awal</h2>
+   <p>Memasukkan 403 nama kaum saleh dan riwayat hadir Jan–Okt 2026 ke Firebase. Cukup sekali. Kalau sudah pernah diimpor, data jemaat akan ditimpa.</p>
+   <label for="pp">Kata sandi portal (untuk membuka data awal)</label><input id="pp" type="password">
+   <button id="bImp">Impor data awal</button><p class="msg" id="m2"></p>
   </div>
- </div>
+  <div class="card">
+   <h2>Unduh rekap absensi</h2>
+   <p>File CSV (bisa dibuka di Excel): satu baris per orang, satu kolom per Minggu, berisi tempat hadir.</p>
+   <button class="sec" id="bCsv">Unduh rekap (CSV)</button><p class="msg" id="m3"></p>
+  </div>
+  </div>
+  </section>
+ </main>
 </div>
 <dialog id="dlg"><h3 id="dT"></h3><p id="dM"></p><div class="row"><button class="sec" id="dNo" type="button">Batal</button><button class="danger" id="dOk" type="button">Hapus</button></div></dialog>
 <script>
@@ -142,8 +195,23 @@ function ask(t,m,ok){return new Promise(res=>{const d=$('dlg');$('dT').textConte
  d.onclick=e=>{if(e.target===d)done(false)};d.showModal();$('dNo').focus()})}
 if(!DB||!DB.init())$('m1').textContent='Konfigurasi Firebase belum dipasang.';
 $('fLogin').onsubmit=async e=>{e.preventDefault();$('m1').textContent='Masuk…';
- try{await DB.login($('em').value.trim(),$('pw').value);$('m1').className='msg ok';$('m1').textContent='Masuk sebagai '+$('em').value.trim()+'.';$('tools').hidden=false;$('kelola').hidden=false;$('sesiCard').hidden=false;kLoad();sLoad()}
+ try{await DB.login($('em').value.trim(),$('pw').value);$('m1').textContent='';$('pw').value='';enter($('em').value.trim())}
  catch(x){$('m1').className='msg';$('m1').textContent=x.message==='pin'?'Email atau kata sandi salah.':'Gagal: '+x.message}};
+let entered=false;
+function enter(em){if(entered)return;entered=true;$('vLogin').hidden=true;$('app').hidden=false;$('uEm').textContent=em;route();kLoad();sLoad()}
+const PAGES=['ringkasan','jemaat','absen','impor'];
+function route(){const h=location.hash.slice(1),pg=PAGES.includes(h)?h:'ringkasan';
+ PAGES.forEach(x=>{$('p'+x[0].toUpperCase()+x.slice(1)).hidden=x!==pg});
+ [...$('menu').children].forEach(a=>a.dataset.p===pg?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));window.scrollTo(0,0)}
+addEventListener('hashchange',route);
+$('bOut').onclick=async()=>{if(!await ask('Keluar dari admin?','Untuk masuk lagi perlu email dan kata sandi admin.','Keluar'))return;
+ try{await DB.raw().auth.signOut()}catch(e){}location.hash='';location.reload()};
+(async()=>{if(!DB||!DB.init())return;const u=await DB.waitUser();if(u&&u.email===$('em').value.trim())enter(u.email)})();
+function rRender(){if(!K)return;const by=(k,v)=>K.people.filter(p=>p[k]===v).length;
+ const T=[[K.people.length,'Total nama'],[by('status','Aktif'),'Aktif'],[by('status','Pasif'),'Pasif'],[by('status','Tamu'),'Tamu'],[SS.length,'Absen terkirim']];
+ $('rTiles').innerHTML=T.map(([n,l])=>`<div class="tile"><b>${n}</b><span>${l}</span></div>`).join('');
+ $('rSub').textContent=`Palembang ${by('tempat','Palembang')} · Banyuasin ${by('tempat','Banyuasin')} · Indralaya ${by('tempat','Indralaya')} · Belitang ${by('tempat','Belitang')} nama.`;
+ $('rLast').innerHTML=SS.length?SS.slice(0,6).map(x=>`<li><div><b>${esc(tgl(x.tanggal))} · ${esc(x.tempat==='Gabungan'?'Sidang gabungan':x.tempat)}</b><small>PIC ${esc(x.pic||'-')} · ${(x.hadir||[]).length} hadir</small></div><a class="mini sec" style="display:inline-flex;align-items:center;text-decoration:none;color:var(--ink)" href="#absen" data-k="${esc(x.tanggal+'_'+x.tempat)}">Lihat</a></li>`).join(''):'<li>Belum ada absen yang dikirim dari aplikasi.</li>'}
 const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 async function seed(pw){const r=await fetch('seed.enc.json',{cache:'no-store'});const e=await r.json();
  const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);
@@ -155,7 +223,7 @@ let K=null,kDob=false,kOpen='',kO='nama',kD=1;
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm=s=>String(s||'').toLowerCase().replace(/\(.*?\)/g,'').replace(/[^a-z]/g,'');
 async function kLoad(){$('km').className='msg';$('km').textContent='Memuat daftar…';
- try{K=await DB.load(800);K.cnt={};Object.values(K.att).forEach(a=>Object.keys(a).forEach(id=>K.cnt[id]=(K.cnt[id]||0)+1));$('km').textContent='';kRender()}
+ try{K=await DB.load(800);K.cnt={};Object.values(K.att).forEach(a=>Object.keys(a).forEach(id=>K.cnt[id]=(K.cnt[id]||0)+1));$('km').textContent='';kRender();rRender();sRender()}
  catch(x){$('km').textContent='Gagal memuat: '+x.message}}
 async function kSave(fn,msg){const db=DB.raw().db,ref=db.doc('jemaat/daftar');
  await db.runTransaction(async t=>{const g=await t.get(ref);const d=g.exists?g.data():{people:[]};const people=d.people||[],hapus=d.hapus||[],gabung=d.gabung||{};
@@ -205,10 +273,17 @@ async function sLoad(){$('sm').className='msg';$('sm').textContent='Memuat…';
  try{const q=await DB.raw().db.collection('sesi').where('tanggal','>=','2000-01-01').get();SS=[];q.forEach(d=>{const x=d.data();if(x&&x.tanggal)SS.push(x)});
   SS.sort((a,b)=>b.tanggal.localeCompare(a.tanggal)||a.tempat.localeCompare(b.tempat));$('sm').textContent='';sRender()}
  catch(x){$('sm').textContent='Gagal memuat: '+(x.code||x.message)}}
-function sRender(){
- $('sl').innerHTML=SS.length?SS.map(x=>{const nb=(x.baru||[]).length,nh=(x.hadir||[]).length;const k=x.tanggal+'_'+x.tempat;
-  return `<li><div><b>${esc(tgl(x.tanggal))} · ${esc(x.tempat==='Gabungan'?'Sidang gabungan':x.tempat)}</b><small>PIC ${esc(x.pic||'-')} · ${nh} hadir${nb?' (termasuk '+nb+' tamu/baru)':''}${x.hitung!==''&&x.hitung!=null?' · hitung kepala '+esc(x.hitung):''}</small></div><button class="mini del" data-x="${esc(k)}">Hapus</button></li>`}).join(''):'<li>Belum ada absen yang dikirim dari aplikasi.</li>'}
-$('sl').onclick=async e=>{const b=e.target.closest('button[data-x]');if(!b)return;
+let sOpen='';
+function names(x){const m={};((K&&K.people)||[]).forEach(p=>m[p.id]=p);(x.baru||[]).forEach(n=>m[n.id]=Object.assign({status:n.jenis==='Tamu'?'Tamu':'Baru'},n));
+ const H=(x.hadir||[]).map(id=>m[id]||{nama:'(nama terhapus) '+id,jk:'?'}).sort((a,b)=>a.nama.localeCompare(b.nama,'id'));
+ const g=(t,l)=>l.length?`<h4>${t} (${l.length})</h4>`+l.map(p=>`<span>${esc(p.nama)}${p.status==='Tamu'||p.status==='Baru'?' <small style="display:inline;color:var(--mute)">· '+esc(p.status==='Baru'?'baru':'tamu')+'</small>':''}</span>`).join(''):'';
+ return `<div class="names">${g('Saudara',H.filter(p=>p.jk==='L'))}${g('Saudari',H.filter(p=>p.jk==='P'))}${g('Lainnya',H.filter(p=>p.jk!=='L'&&p.jk!=='P'))}${H.length?'':'<span>Tidak ada nama.</span>'}</div>`}
+function sRender(){const f=$('sf').value,L=SS.filter(x=>!f||x.tempat===f);
+ $('sl').innerHTML=L.length?L.map(x=>{const nb=(x.baru||[]).length,nh=(x.hadir||[]).length;const k=x.tanggal+'_'+x.tempat;
+  return `<li><div><b>${esc(tgl(x.tanggal))} · ${esc(x.tempat==='Gabungan'?'Sidang gabungan':x.tempat)}</b><small>PIC ${esc(x.pic||'-')} · ${nh} hadir${nb?' (termasuk '+nb+' tamu/baru)':''}${x.hitung!==''&&x.hitung!=null?' · hitung kepala '+esc(x.hitung):''}</small></div><div class="acts"><button class="mini sec" data-v="${esc(k)}">${sOpen===k?'Tutup':'Lihat nama'}</button><button class="mini del" data-x="${esc(k)}">Hapus</button></div>${sOpen===k?names(x):''}</li>`}).join(''):'<li>Belum ada absen'+(f?' di tempat ini':' yang dikirim dari aplikasi')+'.</li>';rRender()}
+$('sf').onchange=sRender;$('rLast').onclick=e=>{const a=e.target.closest('a[data-k]');if(a){sOpen=a.dataset.k;$('sf').value='';sRender()}};$('bRef').onclick=()=>{sLoad();kLoad()};
+$('sl').onclick=async e=>{const v=e.target.closest('button[data-v]');if(v){sOpen=sOpen===v.dataset.v?'':v.dataset.v;sRender();return}
+ const b=e.target.closest('button[data-x]');if(!b)return;
  const x0=SS.find(x=>x.tanggal+'_'+x.tempat===b.dataset.x)||{};
  if(!await ask('Hapus absen ini?',tgl(x0.tanggal||'')+' · '+(x0.tempat==='Gabungan'?'Sidang gabungan':x0.tempat)+' · '+((x0.hadir||[]).length)+' hadir. Semua centangan di absen ini terhapus. Tidak bisa dibatalkan.'))return;
  b.disabled=true;b.textContent='Menghapus…';
