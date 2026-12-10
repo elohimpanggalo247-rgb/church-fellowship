@@ -48,6 +48,13 @@ input[type=text],input[type=password],input[type=date],input[type=number],input[
 .top{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);padding:12px 0 10px;margin:0 -2px}
 .toprow{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .where{font-weight:700;font-size:17px;line-height:1.25}
+.back{flex:none;width:58px;min-height:52px;border:1px solid var(--line);background:var(--panel);border-radius:14px;font-size:24px;font-weight:700;line-height:1;color:var(--pri);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:4px}
+.back small{font-size:12px;font-weight:700}
+.prev{margin-top:16px;border:1px solid var(--line);border-radius:14px;padding:14px;background:var(--soft);font-size:15px}
+.prev p{margin:0 0 10px}
+.prev .row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.prev button{min-height:50px;border-radius:12px;font-weight:700;font-size:15px;border:1px solid var(--line);background:var(--panel)}
+.prev button.go{background:var(--hi);border-color:var(--hi);color:#fff}
 .where small{display:block;font-weight:500;font-size:14px;color:var(--mute)}
 .count{background:var(--hi);color:#fff;border-radius:14px;padding:6px 14px;text-align:center;line-height:1.1;flex:none}
 .count b{display:block;font-size:26px}
@@ -111,6 +118,7 @@ pre{white-space:pre-wrap;font:inherit;font-size:16px;background:var(--soft);bord
   <input type="text" id="picOther" placeholder="Nama lain, ketik di sini" style="margin-top:10px" autocomplete="off">
   <button class="primary" id="bStart">Mulai absen</button>
   <p class="msg" id="mStart"></p>
+  <div class="prev" id="moveBox" hidden></div>
  </div>
  <p class="state" id="dataState"></p>
 </section>
@@ -118,7 +126,8 @@ pre{white-space:pre-wrap;font:inherit;font-size:16px;background:var(--soft);bord
 <section id="sMain" hidden>
  <div class="top">
   <div class="toprow">
-   <button class="ghost where" id="bWhere" style="text-align:left;border:0;background:transparent;padding:0"><span id="wPlace"></span><small id="wMeta"></small></button>
+   <button class="back" id="bBack" aria-label="Ganti tanggal, tempat, atau pengabsen">‹<small>Ganti</small></button>
+   <button class="ghost where" id="bWhere" style="text-align:left;border:0;background:transparent;padding:0;flex:1"><span id="wPlace"></span><small id="wMeta"></small></button>
    <div class="count"><b id="cTick">0</b><small>dicentang</small></div>
   </div>
   <p class="sync" id="sync"></p>
@@ -199,7 +208,8 @@ $('fLock').onsubmit=async e=>{e.preventDefault();pin=$('pin').value.trim();$('bL
 
 /* ---------- mulai ---------- */
 function start(){
- show('sStart');
+ show('sStart');$('moveBox').hidden=true;$('mStart').textContent='';
+ const h=ls.get('absen-hapus',null);if(h){DB.saveSesi(h,{hadir:[],baru:[],hitung:''}).then(()=>ls.set('absen-hapus',null)).catch(()=>{})}
  if(!cfg.tanggal){const t=new Date();cfg.tanggal=ymd(t)}
  $('tgl').value=cfg.tanggal;
  $('places').innerHTML=PLACES.map(([p,s])=>`<button type="button" data-v="${p}" class="${p==='Gabungan'?'wide':''}" aria-pressed="${cfg.tempat===p}">${p==='Gabungan'?'Sidang gabungan':p}${s?`<small>${esc(s)}</small>`:''}</button>`).join('');
@@ -211,18 +221,43 @@ function start(){
 $('places').onclick=e=>{const b=e.target.closest('button');if(!b)return;cfg.tempat=b.dataset.v;[...$('places').children].forEach(x=>x.setAttribute('aria-pressed',x===b))};
 $('pics').onclick=e=>{const b=e.target.closest('button');if(!b)return;cfg.pic=b.dataset.v;$('picOther').value='';[...$('pics').children].forEach(x=>x.setAttribute('aria-pressed',x===b))};
 $('picOther').oninput=e=>{cfg.pic=e.target.value.trim();[...$('pics').children].forEach(x=>x.setAttribute('aria-pressed','false'))};
+let prev=null;
+const nTick=s=>s?s.hadir.length+s.baru.length:0;
+const tPlace=t=>t==='Gabungan'?'Sidang gabungan':t;
 $('bStart').onclick=()=>{
- cfg.tanggal=$('tgl').value;
+ cfg.tanggal=$('tgl').value;$('moveBox').hidden=true;
  if(!cfg.tanggal||!cfg.tempat||!cfg.pic){$('mStart').textContent='Lengkapi tanggal, tempat, dan nama pengabsen.';return}
- $('mStart').textContent='';ls.set('absen-cfg',cfg);openSesi()};
+ $('mStart').textContent='';ls.set('absen-cfg',cfg);
+ const moved=prev&&(prev.cfg.tanggal!==cfg.tanggal||prev.cfg.tempat!==cfg.tempat);
+ if(moved&&nTick(prev.S)&&!nTick(ls.get(key(),null))){
+  const n=nTick(prev.S),b=$('moveBox');
+  b.innerHTML=`<p>Tadi ada <b>${n} nama</b> dicentang di ${esc(tPlace(prev.cfg.tempat))}, ${esc(tglLong(prev.cfg.tanggal))}. Kalau tadi salah pilih, centangan itu bisa dipindahkan ke sini.</p><div class="row2"><button class="go" id="mvYes">Pindahkan ${n} nama</button><button id="mvNo">Mulai kosong</button></div>`;
+  b.hidden=false;b.scrollIntoView({behavior:'smooth',block:'center'});$('mvYes').onclick=()=>moveSesi();$('mvNo').onclick=()=>{prev=null;openSesi()};return}
+ openSesi()};
+async function moveSesi(){
+ const o=prev;prev=null;
+ const ns={hadir:o.S.hadir.slice(),baru:o.S.baru.map(n=>Object.assign({},n)),hitung:o.S.hitung,sentAt:null,dirty:true,pic:cfg.pic};
+ const empty={hadir:[],baru:[],hitung:'',sentAt:Date.now(),pic:o.cfg.pic};
+ ls.set('absen-sesi|'+o.cfg.tanggal+'|'+o.cfg.tempat,empty);
+ const a=(D.att||{})[o.cfg.tanggal];if(a)Object.keys(a).forEach(id=>{if(a[id]===o.cfg.tempat)delete a[id]});
+ DB.saveSesi(o.cfg,empty).catch(()=>{ls.set('absen-hapus',o.cfg)});
+ openSesi(ns);autosave()}
 
 /* ---------- sesi ---------- */
-function openSesi(){
- S=ls.get(key(),null);
- if(!S){S={hadir:[],baru:[],hitung:'',sentAt:null};
+function openSesi(pre){
+ S=pre||ls.get(key(),null);
+ if(!S){S={hadir:[],baru:[],hitung:'',sentAt:null,pic:cfg.pic};
   const a=(D.att||{})[cfg.tanggal]||{};Object.keys(a).forEach(id=>{if(a[id]===cfg.tempat)S.hadir.push(id)})}
+ if(S.pic!==cfg.pic){S.pic=cfg.pic;if(nTick(S)){S.dirty=true;saveS();setTimeout(autosave,0)}}
+ if(pre)saveS();
  fScope='semua';q='';$('q').value='';view='list';
  show('sMain');render();poll()}
+async function leave(){
+ clearTimeout(saveT);if(unwatch){unwatch();unwatch=null}
+ if(S&&S.dirty&&!busy){try{await send(true)}catch(e){}}
+ prev=S?{cfg:Object.assign({},cfg),S:S}:null;
+ window.scrollTo(0,0);start()}
+$('bBack').onclick=leave;
 let unwatch=null;
 function poll(){if(unwatch)unwatch();unwatch=DB.watchDay(cfg.tanggal,att=>{const o={};Object.keys(att).forEach(id=>{if(att[id]!==cfg.tempat)o[id]=att[id]});OTH=o;if(!$('sMain').hidden&&view==='list')renderList();setCount()})}
 function setCount(){const m=Object.keys(OTH).filter(id=>!S.hadir.includes(id)).length;$('cTick').textContent=S.hadir.length+S.baru.length;$('sync').textContent=(S.dirty?(busy?'Menyimpan…':'Belum tersimpan'):S.sentAt?'Tersimpan otomatis '+new Date(S.sentAt).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}):'Belum ada centangan')+(m?' · '+m+' dicentang PIC lain':'');$('sync').className='sync'+(S.dirty&&!busy&&S.failed?' bad':'')}
@@ -309,7 +344,7 @@ async function send(silent){
   S.sentAt=Date.now();S.failed=false;S.dirty=sig()!==snap;saveS();ls.set('absen-data',D);if(view==='send')renderSend();
  }catch(x){S.failed=true;if(!silent||view==='send'){$('mSend').className='msg';$('mSend').textContent=x.message==='pin'||x.message==='izin'?'Akses ditolak. Masuk ulang dengan PIN terbaru.':'Gagal mengirim. Absen tetap tersimpan di HP ini; akan dicoba lagi otomatis.'}setTimeout(()=>{if(S.dirty)send(true)},20000)}
  busy=false;b.disabled=false;b.textContent='Kirim absensi';setCount();if(S.dirty&&!S.failed)autosave()}
-$('bReset').onclick=()=>{start()};
+$('bReset').onclick=leave;
 
 /* ---------- boot ---------- */
 (async()=>{
