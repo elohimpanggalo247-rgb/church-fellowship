@@ -22,6 +22,7 @@ function okPin_(p) { var l = pins_(); return l.length > 0 && l.indexOf(String(p 
 function doGet(e) {
   var p = (e && e.parameter) || {};
   if (!okPin_(p.pin)) return out_({ ok: false, error: 'pin' });
+  if (p.hari) return out_(hari_(day_(p.hari)));
   return out_(data_());
 }
 
@@ -46,6 +47,16 @@ function data_() {
   return { ok: true, people: people, att: att, sesi: sesi, pic: pic, waktu: new Date().toISOString() };
 }
 
+// Ringan: siapa saja yang sudah dicentang pada satu tanggal (untuk sinkron antar-PIC).
+function hari_(tanggal) {
+  var A = sh_('Absen'), n = A.getLastRow(), att = {};
+  if (n > 1) {
+    var from = Math.max(2, n - 1500), v = A.getRange(from, 1, n - from + 1, 3).getValues();
+    v.forEach(function (r) { if (day_(r[0]) === tanggal) att[String(r[2])] = String(r[1] || ''); });
+  }
+  return { ok: true, hari: tanggal, att: att, waktu: new Date().toISOString() };
+}
+
 function doPost(e) {
   var b;
   try { b = JSON.parse(e.postData.contents); } catch (x) { return out_({ ok: false, error: 'format' }); }
@@ -64,11 +75,12 @@ function doPost(e) {
         'ditambah ' + pic + ' ' + tanggal + (n.ket ? '; ' + n.ket : '')]);
       baru[String(n.tmp || nama)] = id;
     });
-    var A = sh_('Absen'), v = A.getDataRange().getValues(), keep = [v[0]];
-    for (var i = 1; i < v.length; i++) if (!(day_(v[i][0]) === tanggal && String(v[i][1]) === tempat)) keep.push(v[i]);
-    if (keep.length !== v.length) {
-      A.clearContents();
-      A.getRange(1, 1, keep.length, keep[0].length).setValues(keep);
+    var A = sh_('Absen'), v = A.getDataRange().getValues(), del = [];
+    for (var i = 1; i < v.length; i++) if (day_(v[i][0]) === tanggal && String(v[i][1]) === tempat) del.push(i + 1);
+    for (var j = del.length - 1; j >= 0;) {   // hapus per blok berurutan, dari bawah
+      var end = del[j], start = end;
+      while (j > 0 && del[j - 1] === start - 1) { start--; j--; }
+      A.deleteRows(start, end - start + 1); j--;
     }
     var ids = (b.hadir || []).map(String).concat(Object.keys(baru).map(function (k) { return baru[k]; }));
     var seen = {}, rows = [];

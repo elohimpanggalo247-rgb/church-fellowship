@@ -76,6 +76,8 @@ input[type=text],input[type=password],input[type=date],input[type=number],input[
 .added .del{border:1px solid var(--line);background:transparent;border-radius:10px;min-height:42px;padding:0 12px;color:var(--warn);font-weight:600}
 pre{white-space:pre-wrap;font:inherit;font-size:16px;background:var(--soft);border-radius:14px;padding:14px;margin:0}
 .state{font-size:15px;color:var(--mute);margin-top:12px}
+.sync{margin:6px 0 0;font-size:14px;color:var(--mute)}.sync.bad{color:var(--warn)}
+.person.other{opacity:.6;cursor:default}.person.other .box{border-style:dashed}
 </style>
 </head>
 <body>
@@ -115,6 +117,7 @@ pre{white-space:pre-wrap;font:inherit;font-size:16px;background:var(--soft);bord
    <button class="ghost where" id="bWhere" style="text-align:left;border:0;background:transparent;padding:0"><span id="wPlace"></span><small id="wMeta"></small></button>
    <div class="count"><b id="cTick">0</b><small>dicentang</small></div>
   </div>
+  <p class="sync" id="sync"></p>
  </div>
 
  <div id="vList">
@@ -174,7 +177,7 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const ymd=t=>t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0');
 const tglLong=s=>{const[y,m,d]=s.split('-').map(Number);const t=new Date(y,m-1,d);return HARI[t.getDay()]+', '+d+' '+BL[m-1]+' '+y};
-let D=null,pin=ls.get('absen-pin',''),cfg=ls.get('absen-cfg',{}),S=null,view='list',fG='',fScope='tempat',q='';
+let OTH={},pollT=null,saveT=null,busy=false,D=null,pin=ls.get('absen-pin',''),cfg=ls.get('absen-cfg',{}),S=null,view='list',fG='',fScope='tempat',q='';
 const key=()=>'absen-sesi|'+cfg.tanggal+'|'+cfg.tempat;
 const saveS=()=>ls.set(key(),S);
 
@@ -216,14 +219,17 @@ function openSesi(){
  if(!S){S={hadir:[],baru:[],hitung:'',sentAt:null};
   const a=(D.att||{})[cfg.tanggal]||{};Object.keys(a).forEach(id=>{if(a[id]===cfg.tempat)S.hadir.push(id)})}
  fScope='semua';q='';$('q').value='';view='list';
- show('sMain');render()}
+ show('sMain');render();poll();clearInterval(pollT);pollT=setInterval(poll,15000)}
+async function poll(){if(!API||$('sMain').hidden)return;try{const r=await fetch(API+'?pin='+encodeURIComponent(pin)+'&hari='+cfg.tanggal,{cache:'no-store'});const j=await r.json();if(!j.ok)return;const o={};Object.keys(j.att).forEach(id=>{if(j.att[id]!==cfg.tempat)o[id]=j.att[id]});OTH=o;if(view==='list')renderList();setCount()}catch(x){}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll()});
+function setCount(){const m=Object.keys(OTH).filter(id=>!S.hadir.includes(id)).length;$('cTick').textContent=S.hadir.length+S.baru.length;$('sync').textContent=(S.dirty?(busy?'Menyimpan…':'Belum tersimpan'):S.sentAt?'Tersimpan otomatis '+new Date(S.sentAt).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}):'Belum ada centangan')+(m?' · '+m+' dicentang PIC lain':'');$('sync').className='sync'+(S.dirty&&!busy&&S.failed?' bad':'')}
 const byId=()=>{const m={};D.people.forEach(p=>m[p.id]=p);return m};
 const disp=p=>p.panggilan&&p.panggilan.toLowerCase()!==p.nama.toLowerCase()?p.panggilan:p.nama;
 function weeksBefore(){return Object.keys(D.att||{}).filter(d=>d<cfg.tanggal).sort().slice(-4)}
 function render(){
  $('wPlace').textContent=cfg.tempat==='Gabungan'?'Sidang gabungan':'Sidang '+cfg.tempat;
  $('wMeta').textContent=tglLong(cfg.tanggal)+' · '+cfg.pic;
- const n=S.hadir.length+S.baru.length;$('cTick').textContent=n;$('tList').textContent=S.hadir.length;$('tGuest').textContent=S.baru.length;
+ setCount();$('tList').textContent=S.hadir.length;$('tGuest').textContent=S.baru.length;
  [...$('tabs').children].forEach(b=>b.setAttribute('aria-current',String(b.dataset.v===view)));
  $('vList').hidden=view!=='list';$('vGuest').hidden=view!=='guest';$('vSend').hidden=view!=='send';
  if(view==='list')renderList();if(view==='guest')renderGuest();if(view==='send')renderSend()}
@@ -231,25 +237,27 @@ function renderList(){
  const sc=cfg.tempat==='Gabungan'?[['semua','Semua nama'],['pasif','Termasuk pasif'],['tamu','Tamu lama']]:[['semua','Semua nama'],['tempat','Jemaat '+cfg.tempat+' saja'],['pasif','Termasuk pasif'],['tamu','Tamu lama']];
  $('fScope').innerHTML=sc.map(([v,l])=>`<button data-v="${v}" aria-pressed="${fScope===v}">${esc(l)}</button>`).join('');
  [...$('fGender').children].forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===fG)));
- const H=new Set(S.hadir),wk=weeksBefore(),qq=q.toLowerCase();
+ const H=new Set(S.hadir),O=OTH,wk=weeksBefore(),qq=q.toLowerCase();
  let ps=D.people.filter(p=>{
   if(fG&&p.jk!==fG)return false;
   if(qq)return (p.nama+' '+p.panggilan+' '+p.id).toLowerCase().includes(qq);
-  if(H.has(p.id))return true;
+  if(H.has(p.id)||O[p.id])return true;
   if(fScope==='tamu')return p.status==='Tamu';
   if(p.status==='Tamu')return false;
   if(fScope!=='pasif'&&p.status!=='Aktif')return false;
   if(fScope==='tempat'&&p.tempat!==cfg.tempat)return false;
   return true});
  ps.sort((a,b)=>disp(a).localeCompare(disp(b),'id'));
- const row=p=>{const on=H.has(p.id);const dots=wk.map(d=>`<span class="dot${(D.att[d]||{})[p.id]!==undefined?' on':''}"></span>`).join('');
+ const row=p=>{const on=H.has(p.id),ot=!on&&O[p.id];const dots=wk.map(d=>`<span class="dot${(D.att[d]||{})[p.id]!==undefined?' on':''}"></span>`).join('');
   const meta=[p.panggilan&&disp(p)!==p.nama?p.nama:'',p.tempat!==cfg.tempat||cfg.tempat==='Gabungan'?p.tempat:'',p.status!=='Aktif'?p.status.toLowerCase():''].filter(Boolean).join(' · ');
-  return `<li><button class="person" data-id="${esc(p.id)}" aria-pressed="${on}"><span class="box">✓</span><span class="who"><span class="nm ${p.jk==='L'?'L':'P'}">${esc(disp(p))}</span>${meta?`<span class="ar">${esc(meta)}</span>`:''}</span><span class="dots" aria-hidden="true">${dots}</span></button></li>`};
+  return `<li><button class="person${ot?' other':''}" data-id="${esc(p.id)}" aria-pressed="${on}"${ot?' data-ot="'+esc(ot)+'"':''}><span class="box">✓</span><span class="who"><span class="nm ${p.jk==='L'?'L':'P'}">${esc(disp(p))}</span>${ot?`<span class="ar">sudah dicentang di ${esc(ot==='Gabungan'?'sidang gabungan':ot)}</span>`:meta?`<span class="ar">${esc(meta)}</span>`:''}</span><span class="dots" aria-hidden="true">${dots}</span></button></li>`};
  if(qq){$('list').innerHTML=ps.length?ps.map(row).join(''):`<li class="empty">Tidak ketemu. Tambahkan lewat tab Tamu &amp; baru.</li>`;return}
- const todo=ps.filter(p=>!H.has(p.id)),done=ps.filter(p=>H.has(p.id));
- $('list').innerHTML=(todo.length?todo.map(row).join(''):`<li class="empty">Semua nama di daftar ini sudah dicentang.</li>`)+(done.length?`<li class="divider">Sudah dicentang (${done.length})</li>`+done.map(row).join(''):'');
+ const todo=ps.filter(p=>!H.has(p.id)&&!O[p.id]),done=ps.filter(p=>H.has(p.id)),oth=ps.filter(p=>!H.has(p.id)&&O[p.id]);
+ $('list').innerHTML=(todo.length?todo.map(row).join(''):`<li class="empty">Semua nama di daftar ini sudah dicentang.</li>`)+(done.length?`<li class="divider">Sudah dicentang (${done.length})</li>`+done.map(row).join(''):'')+(oth.length?`<li class="divider">Sudah dicentang PIC lain (${oth.length})</li>`+oth.map(row).join(''):'');
 }
-$('list').onclick=e=>{const b=e.target.closest('.person');if(!b)return;const id=b.dataset.id,i=S.hadir.indexOf(id);if(i<0)S.hadir.push(id);else S.hadir.splice(i,1);S.dirty=true;saveS();render()};
+$('list').onclick=e=>{const b=e.target.closest('.person');if(!b)return;if(b.dataset.ot&&!confirmOt(b))return;const id=b.dataset.id,i=S.hadir.indexOf(id);if(i<0)S.hadir.push(id);else S.hadir.splice(i,1);S.dirty=true;saveS();render();autosave()};
+function confirmOt(b){if(b.dataset.k)return true;b.dataset.k=1;b.querySelector('.ar').textContent='Sudah dicentang PIC lain. Ketuk sekali lagi untuk tetap mencentang di sini.';return false}
+function autosave(){clearTimeout(saveT);saveT=setTimeout(()=>send(true),2500);setCount()}
 $('q').oninput=e=>{q=e.target.value.trim();renderList()};
 $('fGender').onclick=e=>{const b=e.target.closest('button');if(b){fG=b.dataset.v;renderList()}};
 $('fScope').onclick=e=>{const b=e.target.closest('button');if(b){fScope=b.dataset.v;renderList()}};
@@ -269,8 +277,8 @@ $('gSave').onclick=()=>{const nama=$('gName').value.trim();
  const ada=D.people.find(p=>p.nama.toLowerCase()===nama.toLowerCase());
  if(ada){$('gMsg').textContent=nama+' sudah ada di daftar. Centang dari Daftar nama.';return}
  S.baru.push({tmp:'t'+Date.now(),nama,jk:gJk,jenis:gJenis,ket:$('gKet').value.trim()});S.dirty=true;saveS();
- $('gName').value='';$('gKet').value='';gJk='';$('gMsg').className='msg ok';$('gMsg').textContent=nama+' dicatat hadir.';render()};
-$('gList').onclick=e=>{const b=e.target.closest('.del');if(!b)return;S.baru.splice(+b.dataset.i,1);S.dirty=true;saveS();render()};
+ $('gName').value='';$('gKet').value='';gJk='';$('gMsg').className='msg ok';$('gMsg').textContent=nama+' dicatat hadir.';render();autosave()};
+$('gList').onclick=e=>{const b=e.target.closest('.del');if(!b)return;S.baru.splice(+b.dataset.i,1);S.dirty=true;saveS();render();autosave()};
 
 /* ---------- kirim ---------- */
 function summary(){
@@ -288,16 +296,18 @@ function summary(){
 function renderSend(){$('hitung').value=S.hitung;$('sum').textContent=summary();
  $('mSend').className='msg'+(S.sentAt&&!S.dirty?' ok':'');
  $('mSend').textContent=S.sentAt?(S.dirty?'Ada perubahan sejak terakhir dikirim ('+new Date(S.sentAt).toLocaleTimeString('id-ID')+'). Kirim lagi.':'Sudah terkirim pukul '+new Date(S.sentAt).toLocaleTimeString('id-ID')+'. Kalau ada koreksi, ubah lalu kirim lagi.'):'Belum dikirim.'}
-$('hitung').oninput=e=>{S.hitung=e.target.value;S.dirty=true;saveS();$('sum').textContent=summary()};
-$('bSend').onclick=async()=>{
- const b=$('bSend');b.disabled=true;b.textContent='Mengirim…';
+$('hitung').oninput=e=>{S.hitung=e.target.value;S.dirty=true;saveS();$('sum').textContent=summary();autosave()};
+$('bSend').onclick=()=>send(false);
+async function send(silent){
+ if(busy){S.dirty=true;return}busy=true;clearTimeout(saveT);const sig=()=>JSON.stringify([S.hadir,S.baru.map(n=>n.tmp),S.hitung]),snap=sig();setCount();
+ const b=$('bSend');if(!silent){b.disabled=true;b.textContent='Mengirim…'}
  const body={pin,tanggal:cfg.tanggal,tempat:cfg.tempat,pic:cfg.pic,hitung:S.hitung,hadir:S.hadir.concat(S.baru.filter(n=>n.id).map(n=>n.id)),baru:S.baru.filter(n=>!n.id)};
  try{const r=await fetch(API,{method:'POST',body:JSON.stringify(body)});const j=await r.json();
   if(!j.ok)throw new Error(j.error||'gagal');
   S.baru.forEach(n=>{if(!n.id&&j.baru&&j.baru[n.tmp]){n.id=j.baru[n.tmp];D.people.push({id:n.id,nama:n.nama,panggilan:'',jk:n.jk,kategori:n.jenis==='Tamu'?'Tamu':'KS',status:n.jenis==='Tamu'?'Tamu':'Aktif',tempat:cfg.tempat==='Gabungan'?'Palembang':cfg.tempat,kecamatan:''})}});
-  S.sentAt=Date.now();S.dirty=false;saveS();ls.set('absen-data',D);renderSend();
- }catch(x){$('mSend').className='msg';$('mSend').textContent=x.message==='pin'?'PIN tidak berlaku lagi. Hubungi Elohim.':'Gagal mengirim. Absen tetap tersimpan di HP ini; coba lagi saat ada sinyal.'}
- b.disabled=false;b.textContent='Kirim absensi'};
+  S.sentAt=Date.now();S.failed=false;S.dirty=sig()!==snap;saveS();ls.set('absen-data',D);if(view==='send')renderSend();
+ }catch(x){S.failed=true;if(!silent||view==='send'){$('mSend').className='msg';$('mSend').textContent=x.message==='pin'?'PIN tidak berlaku lagi. Hubungi Elohim.':'Gagal mengirim. Absen tetap tersimpan di HP ini; akan dicoba lagi otomatis.'}setTimeout(()=>{if(S.dirty)send(true)},20000)}
+ busy=false;b.disabled=false;b.textContent='Kirim absensi';setCount();if(S.dirty&&!S.failed)autosave()}
 $('bReset').onclick=()=>{start()};
 
 /* ---------- boot ---------- */
