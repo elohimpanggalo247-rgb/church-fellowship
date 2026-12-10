@@ -15,7 +15,9 @@
 :root{color-scheme:light dark;--bg:light-dark(#f6f5f2,#141618);--panel:light-dark(#fff,#1d2023);--ink:light-dark(#1d2125,#eceae6);--mute:light-dark(#5c6269,#a6acb3);--line:light-dark(#e6e2db,#2c3034);--hi:light-dark(#22756c,#1d5c55);--warn:light-dark(#bf4f3e,#ec8b78);--ok:light-dark(#2b7a4b,#74c995)}
 *{box-sizing:border-box}[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 system-ui,sans-serif}
-.wrap{max-width:560px;margin:0 auto;padding:24px 16px 60px}
+.wrap{max-width:1280px;margin:0 auto;padding:24px 16px 60px}
+.lay{display:grid;grid-template-columns:minmax(0,1fr);gap:0 20px}
+@media(min-width:980px){.lay{grid-template-columns:340px minmax(0,1fr);align-items:start}.lay .side{position:sticky;top:16px}#kelola{grid-column:2;grid-row:1}}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px;margin-bottom:14px}
 h1{font-size:28px;margin:0 0 6px}h2{font-size:19px;margin:0 0 8px}p{color:var(--mute);margin:0 0 10px}
 label{display:block;font-weight:600;font-size:15px;color:var(--mute);margin:12px 0 6px}
@@ -39,12 +41,32 @@ select{width:100%;min-height:50px;border:1px solid var(--line);background:var(--
 .grp{border:1px dashed var(--warn);border-radius:14px;padding:10px;margin-top:10px}
 .edit{margin-top:10px;border-top:1px solid var(--line);padding-top:10px}
 .edit label{margin-top:8px}
+.note{color:var(--mute);font-size:14px;margin:12px 0 0}
+.thead{display:none}
+.prow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:center}
+.prow .d{display:none}
+.prow .edit{grid-column:1/-1}
+.prow .pg{color:var(--mute)}
+.st{font-size:13px;font-weight:600;padding:2px 10px;border-radius:999px;background:var(--line)}
+.st.Aktif{background:light-dark(#e5f3ea,#1b3024);color:var(--ok)}.st.Tamu{background:light-dark(#e7f2ef,#1b302d);color:light-dark(#22756c,#6cc0b3)}
+@media(min-width:980px){
+ .thead{display:grid;grid-template-columns:minmax(0,2.4fr) 1fr .8fr .4fr .5fr 1.1fr 90px;gap:12px;padding:14px 14px 6px;color:var(--mute);font-size:13px;font-weight:600;border-bottom:1px solid var(--line)}
+ .plist{gap:0;margin-top:0}
+ .plist li.prow{grid-template-columns:minmax(0,2.4fr) 1fr .8fr .4fr .5fr 1.1fr 90px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;padding:10px 14px}
+ .plist li.prow:hover{background:var(--bg)}
+ .plist li.prow.open{background:var(--bg)}
+ .prow .d{display:block;font-size:15px}.prow .num{text-align:right;font-variant-numeric:tabular-nums}.prow .id{color:var(--mute);font-size:13px}
+ .prow .mob{display:none}.prow .act{text-align:right}
+ .grp .plist li.prow{background:transparent}
+}
 </style>
 </head>
 <body>
 <div class="wrap">
  <h1>Admin Absensi Sidang</h1>
  <p>Khusus Elohim. Masuk dengan akun admin Firebase.</p>
+ <div class="lay">
+ <div class="side">
  <form class="card" id="fLogin">
   <label for="em">Email admin</label><input id="em" type="email" value="elohimpanggalo247@gmail.com" autocomplete="username">
   <label for="pw">Kata sandi admin</label><input id="pw" type="password" autocomplete="current-password">
@@ -62,7 +84,9 @@ select{width:100%;min-height:50px;border:1px solid var(--line);background:var(--
    <p>File CSV (bisa dibuka di Excel): satu baris per orang, satu kolom per Minggu, berisi tempat hadir.</p>
    <button class="sec" id="bCsv">Unduh rekap (CSV)</button><p class="msg" id="m3"></p>
   </div>
-  <div class="card" id="kelola">
+ </div>
+ </div>
+  <div class="card" id="kelola" hidden>
    <h2>Kelola jemaat</h2>
    <p>Ubah lokal sidang, status, atau nama. Gabungkan nama dobel (riwayat hadirnya disatukan), atau hapus yang keliru.</p>
    <input id="kq" type="search" placeholder="Cari nama atau panggilan">
@@ -72,6 +96,8 @@ select{width:100%;min-height:50px;border:1px solid var(--line);background:var(--
    </div>
    <div class="row" style="margin-top:10px;flex-wrap:wrap"><button class="chip" id="kd" aria-pressed="false" style="flex:0 0 auto">Tampilkan yang dobel saja</button></div>
    <p class="msg" id="km"></p>
+   <p class="note" id="kc"></p>
+   <div class="thead"><span>Nama</span><span>Lokal</span><span>Status</span><span>JK</span><span>Hadir</span><span>ID Efata</span><span></span></div>
    <ul class="plist" id="kl"></ul>
   </div>
  </div>
@@ -81,7 +107,7 @@ select{width:100%;min-height:50px;border:1px solid var(--line);background:var(--
 const $=id=>document.getElementById(id),DB=window.SidangDB;
 if(!DB||!DB.init())$('m1').textContent='Konfigurasi Firebase belum dipasang.';
 $('fLogin').onsubmit=async e=>{e.preventDefault();$('m1').textContent='Masuk…';
- try{await DB.login($('em').value.trim(),$('pw').value);$('m1').className='msg ok';$('m1').textContent='Masuk sebagai '+$('em').value.trim()+'.';$('tools').hidden=false;kLoad()}
+ try{await DB.login($('em').value.trim(),$('pw').value);$('m1').className='msg ok';$('m1').textContent='Masuk sebagai '+$('em').value.trim()+'.';$('tools').hidden=false;$('kelola').hidden=false;kLoad()}
  catch(x){$('m1').className='msg';$('m1').textContent=x.message==='pin'?'Email atau kata sandi salah.':'Gagal: '+x.message}};
 const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 async function seed(pw){const r=await fetch('seed.enc.json',{cache:'no-store'});const e=await r.json();
@@ -101,18 +127,21 @@ async function kSave(fn,msg){const db=DB.raw().db,ref=db.doc('jemaat/daftar');
   const ids=new Set(people.map(p=>p.id));K.people.forEach(p=>{if(!ids.has(p.id)&&!hapus.includes(p.id))people.push({id:p.id,nama:p.nama,panggilan:p.panggilan||'',jk:p.jk,kategori:p.kategori||'',status:p.status,tempat:p.tempat,kecamatan:p.kecamatan||''})});
   fn(people,hapus,gabung);t.set(ref,{people,hapus,gabung,diubah:firebase.firestore.FieldValue.serverTimestamp()})});
  $('km').className='msg ok';$('km').textContent=msg;kOpen='';await kLoad();$('km').className='msg ok';$('km').textContent=msg}
-function kRow(p,extra){const c=K.cnt[p.id]||0;const open=kOpen===p.id;
- return `<li><div class="top"><div><b class="${p.jk==='L'?'L':'P'}">${esc(p.nama)}</b>${p.panggilan?` (${esc(p.panggilan)})`:''}<small>${esc(p.tempat||'-')} · ${esc(p.status)} · ${p.jk==='L'?'Laki-laki':'Perempuan'} · hadir ${c} kali · ${esc(p.id)}</small></div>${extra||`<button class="mini sec" data-e="${esc(p.id)}">${open?'Tutup':'Ubah'}</button>`}</div>${open?kForm(p):''}</li>`}
+function kRow(p,extra){const c=K.cnt[p.id]||0;const open=kOpen===p.id;const jk=p.jk==='L'?'Laki-laki':'Perempuan';
+ return `<li class="prow${open?' open':''}"><div class="c nm"><b class="${p.jk==='L'?'L':'P'}">${esc(p.nama)}</b>${p.panggilan?` <span class="pg">(${esc(p.panggilan)})</span>`:''}<small class="mob">${esc(p.tempat||'-')} · ${esc(p.status)} · ${jk} · hadir ${c} kali · ${esc(p.id)}</small></div>
+ <div class="c d">${esc(p.tempat||'-')}</div><div class="c d"><span class="st ${esc(p.status)}">${esc(p.status)}</span></div><div class="c d">${p.jk==='L'?'L':'P'}</div><div class="c d num">${c}</div><div class="c d id">${esc(p.id)}</div>
+ <div class="c act">${extra||`<button class="mini sec" data-e="${esc(p.id)}">${open?'Tutup':'Ubah'}</button>`}</div>${open?kForm(p):''}</li>`}
 function kForm(p){const o=(v,l)=>l.map(x=>`<option${x===v?' selected':''}>${x}</option>`).join('');
  return `<div class="edit"><label>Nama</label><input id="e_nama" value="${esc(p.nama)}"><label>Panggilan</label><input id="e_pg" value="${esc(p.panggilan)}">
  <div class="row"><div><label>Lokal sidang</label><select id="e_tp">${o(p.tempat,['Palembang','Banyuasin','Indralaya','Belitang'])}</select></div><div><label>Status</label><select id="e_st">${o(p.status,['Aktif','Pasif','Tamu'])}</select></div><div><label>JK</label><select id="e_jk"><option value="L"${p.jk==='L'?' selected':''}>Laki-laki</option><option value="P"${p.jk!=='L'?' selected':''}>Perempuan</option></select></div></div>
  <div class="row" style="margin-top:12px"><button class="mini" data-s="${esc(p.id)}">Simpan</button><button class="mini del" data-h="${esc(p.id)}">Hapus nama ini</button></div></div>`}
 function kRender(){if(!K)return;const q=norm($('kq').value),t=$('kt').value,st=$('ks').value;
+ const by=(k,v)=>K.people.filter(p=>p[k]===v).length;$('kc').textContent=`${K.people.length} nama · Aktif ${by('status','Aktif')} · Pasif ${by('status','Pasif')} · Tamu ${by('status','Tamu')} · Palembang ${by('tempat','Palembang')} · Banyuasin ${by('tempat','Banyuasin')} · Indralaya ${by('tempat','Indralaya')} · Belitang ${by('tempat','Belitang')}`;
  let ps=K.people.filter(p=>(!t||p.tempat===t)&&(!st||p.status===st)&&(!q||norm(p.nama+p.panggilan).includes(q)||norm(p.nama).includes(q)));
  if(kDob){const g={};K.people.forEach(p=>{const k=norm(p.nama);(g[k]=g[k]||[]).push(p)});const groups=Object.values(g).filter(x=>x.length>1&&x.some(p=>ps.includes(p)));
   $('kl').innerHTML=groups.length?groups.map(x=>`<li style="border:0;padding:0;background:transparent"><div class="grp"><small style="color:var(--mute)">Kemungkinan orang yang sama. Pilih yang dipertahankan; yang lain digabung ke situ.</small><ul class="plist">${x.map(p=>kRow(p,`<button class="mini" data-k="${esc(p.id)}" data-g="${esc(x.map(y=>y.id).join(','))}">Pertahankan ini</button>`)).join('')}</ul></div></li>`).join(''):'<li>Tidak ada nama dobel.</li>';return}
  ps.sort((a,b)=>a.nama.localeCompare(b.nama,'id'));
- $('kl').innerHTML=ps.slice(0,150).map(p=>kRow(p)).join('')+(ps.length>150?`<li>${ps.length-150} nama lagi, persempit dengan pencarian.</li>`:'')+(ps.length?'':'<li>Tidak ada nama yang cocok.</li>')}
+ $('kl').innerHTML=ps.slice(0,400).map(p=>kRow(p)).join('')+(ps.length>400?`<li>${ps.length-400} nama lagi, persempit dengan pencarian.</li>`:'')+(ps.length?'':'<li>Tidak ada nama yang cocok.</li>')}
 ['kq','kt','ks'].forEach(i=>$(i).addEventListener('input',kRender));
 $('kd').onclick=()=>{kDob=!kDob;$('kd').setAttribute('aria-pressed',kDob);kRender()};
 $('kl').onclick=async e=>{const b=e.target.closest('button');if(!b)return;
