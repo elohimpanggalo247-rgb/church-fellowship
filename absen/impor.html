@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Admin Absensi Sidang</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="../icon.svg">
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="config.js"></script>
+<script src="data.js"></script>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6f5f2,#141618);--panel:light-dark(#fff,#1d2023);--ink:light-dark(#1d2125,#eceae6);--mute:light-dark(#5c6269,#a6acb3);--line:light-dark(#e6e2db,#2c3034);--hi:light-dark(#22756c,#1d5c55);--warn:light-dark(#bf4f3e,#ec8b78);--ok:light-dark(#2b7a4b,#74c995)}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 system-ui,sans-serif}
+.wrap{max-width:560px;margin:0 auto;padding:24px 16px 60px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px;margin-bottom:14px}
+h1{font-size:28px;margin:0 0 6px}h2{font-size:19px;margin:0 0 8px}p{color:var(--mute);margin:0 0 10px}
+label{display:block;font-weight:600;font-size:15px;color:var(--mute);margin:12px 0 6px}
+input{width:100%;min-height:50px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:12px;padding:10px 14px;font:inherit}
+button{width:100%;min-height:52px;border:0;border-radius:12px;background:var(--hi);color:#fff;font:inherit;font-weight:700;margin-top:14px;cursor:pointer}
+button.sec{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.msg{min-height:22px;font-size:15px;margin-top:10px;color:var(--warn)}.msg.ok{color:var(--ok)}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <h1>Admin Absensi Sidang</h1>
+ <p>Khusus Elohim. Masuk dengan akun admin Firebase.</p>
+ <form class="card" id="fLogin">
+  <label for="em">Email admin</label><input id="em" type="email" value="elohimpanggalo247@gmail.com" autocomplete="username">
+  <label for="pw">Kata sandi admin</label><input id="pw" type="password" autocomplete="current-password">
+  <button>Masuk</button><p class="msg" id="m1"></p>
+ </form>
+ <div id="tools" hidden>
+  <div class="card">
+   <h2>Impor data awal</h2>
+   <p>Memasukkan 403 nama kaum saleh dan riwayat hadir Jan–Okt 2026 ke Firebase. Cukup sekali. Kalau sudah pernah diimpor, data jemaat akan ditimpa.</p>
+   <label for="pp">Kata sandi portal (untuk membuka data awal)</label><input id="pp" type="password">
+   <button id="bImp">Impor data awal</button><p class="msg" id="m2"></p>
+  </div>
+  <div class="card">
+   <h2>Unduh rekap absensi</h2>
+   <p>File CSV (bisa dibuka di Excel): satu baris per orang, satu kolom per Minggu, berisi tempat hadir.</p>
+   <button class="sec" id="bCsv">Unduh rekap (CSV)</button><p class="msg" id="m3"></p>
+  </div>
+ </div>
+</div>
+<script>
+{
+const $=id=>document.getElementById(id),DB=window.SidangDB;
+if(!DB||!DB.init())$('m1').textContent='Konfigurasi Firebase belum dipasang.';
+$('fLogin').onsubmit=async e=>{e.preventDefault();$('m1').textContent='Masuk…';
+ try{await DB.login($('em').value.trim(),$('pw').value);$('m1').className='msg ok';$('m1').textContent='Masuk sebagai '+$('em').value.trim()+'.';$('tools').hidden=false}
+ catch(x){$('m1').className='msg';$('m1').textContent=x.message==='pin'?'Email atau kata sandi salah.':'Gagal: '+x.message}};
+const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function seed(pw){const r=await fetch('seed.enc.json',{cache:'no-store'});const e=await r.json();
+ const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);
+ const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:b64(e.salt),iterations:e.it,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['decrypt']);
+ const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(e.iv)},key,b64(e.ct));return JSON.parse(new TextDecoder().decode(pt))}
+$('bImp').onclick=async()=>{const m=$('m2'),b=$('bImp');m.className='msg';
+ if(!b.dataset.k){const ex=await DB.raw().db.doc('jemaat/daftar').get().catch(()=>null);if(ex&&ex.exists){b.dataset.k=1;b.textContent='Data jemaat sudah ada. Ketuk lagi untuk menimpa';return}}
+ m.textContent='Membuka data…';b.disabled=true;
+ try{const d=await seed($('pp').value);const db=DB.raw().db,ts=firebase.firestore.FieldValue.serverTimestamp();
+  await db.doc('jemaat/daftar').set({people:d.jemaat.people,diubah:ts});
+  await db.doc('riwayat/efata').set({dates:d.riwayat.dates,att:d.riwayat.att,diubah:ts});
+  await db.doc('pengaturan/umum').set({pic:d.pengaturan.pic},{merge:true});
+  m.className='msg ok';m.textContent='Selesai: '+d.jemaat.people.length+' nama dan riwayat '+d.riwayat.dates.length+' minggu diimpor.'}
+ catch(x){m.textContent=x.name==='OperationError'?'Kata sandi portal salah.':'Gagal: '+(x.code||x.message)}
+ b.disabled=false;b.textContent='Impor data awal';delete b.dataset.k};
+$('bCsv').onclick=async()=>{const m=$('m3');m.className='msg';m.textContent='Menyiapkan…';
+ try{const d=await DB.load(800),dates=Object.keys(d.att).sort();
+  const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+  const rows=[['ID','Nama','Panggilan','JK','Status','Tempat',...dates,'Jumlah hadir'].map(q).join(',')];
+  d.people.forEach(p=>{let n=0;const cs=dates.map(t=>{const v=(d.att[t]||{})[p.id];if(v!==undefined)n++;return v===undefined?'':v==='Riwayat Efata'?'1':v});rows.push([p.id,p.nama,p.panggilan,p.jk,p.status,p.tempat,...cs,n].map(q).join(','))});
+  const blob=new Blob(['﻿'+rows.join('\n')],{type:'text/csv'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='rekap-absensi-'+dates[dates.length-1]+'.csv';document.body.append(a);a.click();a.remove();
+  m.className='msg ok';m.textContent='Terunduh: '+d.people.length+' orang, '+dates.length+' minggu.'}
+ catch(x){m.textContent='Gagal: '+x.message}};
+}
+</script>
+</body>
+</html>

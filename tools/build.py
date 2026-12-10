@@ -35,7 +35,7 @@ def rep(a, c, n=1):
 # strip claude-specific metas
 import re
 h = re.sub(r'<meta name="claude:[^>]*>\n?', '', h)
-rep('<title>Notulen Rapat Inti</title>', '<title>Portal Sidang</title>\n<meta name="robots" content="noindex,nofollow">\n<meta name="theme-color" content="#2f7d74">\n<meta name="apple-mobile-web-app-capable" content="yes">\n<meta name="apple-mobile-web-app-title" content="Portal Sidang">\n<link rel="icon" href="icon.svg">\n<link rel="apple-touch-icon" href="icon-180.png">\n<link rel="manifest" href="manifest.webmanifest">\n<script src="absen/config.js"></script>')
+rep('<title>Notulen Rapat Inti</title>', '<title>Portal Sidang</title>\n<meta name="robots" content="noindex,nofollow">\n<meta name="theme-color" content="#2f7d74">\n<meta name="apple-mobile-web-app-capable" content="yes">\n<meta name="apple-mobile-web-app-title" content="Portal Sidang">\n<link rel="icon" href="icon.svg">\n<link rel="apple-touch-icon" href="icon-180.png">\n<link rel="manifest" href="manifest.webmanifest">\n<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>\n<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>\n<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>\n<script src="absen/config.js"></script>\n<script src="absen/data.js"></script>')
 rep("const timer=setTimeout(()=>{if(!loaded)$('foot').textContent='Data belum bisa dimuat. Coba buka lagi sebentar lagi.'},10000);", '')
 # WhatsApp feedback instead of Claude comments
 rep('${cm?`<button class="ghost" data-c="${esc(p.id)}">Beri masukan</button>`:\'\'}',

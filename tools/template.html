@@ -369,9 +369,9 @@ function abRender(){
  $('abWeek').onchange=e=>{abWeek=e.target.value;abRender()};
 }
 window.__absen=async pw=>{
- if(!window.ABSEN_URL)return;const box=$('absenBox');box.hidden=false;box.innerHTML='<p class="note">Memuat absensi…</p>';
- try{const r=await fetch(window.ABSEN_URL+'?pin='+encodeURIComponent(pw),{cache:'no-store'});const j=await r.json();if(!j.ok)throw new Error(j.error);AB=j;abRender()}
- catch(x){box.innerHTML='<p class="note">Absensi belum bisa dimuat'+(x.message==='pin'?' (kata sandi portal belum terdaftar di Google Sheet)':'')+'.</p>'}};
+ const DBX=window.SidangDB;if(!DBX||!DBX.init())return;const box=$('absenBox');box.hidden=false;box.innerHTML='<p class="note">Memuat absensi…</p>';
+ try{await DBX.login(DBX.EMAIL.portal,pw);AB=await DBX.load(200);abRender()}
+ catch(x){box.innerHTML='<p class="note">Absensi belum bisa dimuat'+(x.message==='pin'?' (akun portal di Firebase belum memakai kata sandi portal ini)':x.message==='izin'?' (aturan akses Firebase belum dipasang)':'')+'.</p>'}};
 /* ---------- notulen ---------- */
 const SL={belum:'Belum',proses:'Proses',selesai:'Selesai'};
 const isCat=t=>CATS.some(c=>c.id===t);

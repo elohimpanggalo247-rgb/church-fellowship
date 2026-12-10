@@ -1,1 +1,1 @@
-window.ABSEN_URL="";
+window.FB_CONFIG=null;

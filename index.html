@@ -11,7 +11,11 @@
 <link rel="icon" href="icon.svg">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="absen/config.js"></script>
+<script src="absen/data.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -399,9 +403,9 @@ function abRender(){
  $('abWeek').onchange=e=>{abWeek=e.target.value;abRender()};
 }
 window.__absen=async pw=>{
- if(!window.ABSEN_URL)return;const box=$('absenBox');box.hidden=false;box.innerHTML='<p class="note">Memuat absensi…</p>';
- try{const r=await fetch(window.ABSEN_URL+'?pin='+encodeURIComponent(pw),{cache:'no-store'});const j=await r.json();if(!j.ok)throw new Error(j.error);AB=j;abRender()}
- catch(x){box.innerHTML='<p class="note">Absensi belum bisa dimuat'+(x.message==='pin'?' (kata sandi portal belum terdaftar di Google Sheet)':'')+'.</p>'}};
+ const DBX=window.SidangDB;if(!DBX||!DBX.init())return;const box=$('absenBox');box.hidden=false;box.innerHTML='<p class="note">Memuat absensi…</p>';
+ try{await DBX.login(DBX.EMAIL.portal,pw);AB=await DBX.load(200);abRender()}
+ catch(x){box.innerHTML='<p class="note">Absensi belum bisa dimuat'+(x.message==='pin'?' (akun portal di Firebase belum memakai kata sandi portal ini)':x.message==='izin'?' (aturan akses Firebase belum dipasang)':'')+'.</p>'}};
 /* ---------- notulen ---------- */
 const SL={belum:'Belum',proses:'Proses',selesai:'Selesai'};
 const isCat=t=>CATS.some(c=>c.id===t);
