@@ -136,9 +136,9 @@ pre{white-space:pre-wrap;font:inherit;font-size:15px;background:var(--soft);bord
   <input type="date" id="tgl">
   <label class="l">Tempat sidang</label>
   <div class="places" id="places"></div>
-  <label class="l">Nama pengabsen (PIC)</label>
-  <div class="chips" id="pics"></div>
-  <input type="text" id="picOther" placeholder="Nama lain, ketik di sini" style="margin-top:10px" autocomplete="off">
+  <label class="l" for="picOther">Nama pengabsen (PIC)</label>
+  <input type="text" id="picOther" placeholder="Ketik nama Anda, misalnya Sdr. Heli" autocomplete="name" autocapitalize="words">
+  <div class="chips" id="pics" style="margin-top:10px"></div>
   <button class="primary" id="bStart">Mulai absen</button>
   <p class="msg" id="mStart"></p>
   <div class="prev" id="moveBox" hidden></div>
@@ -237,21 +237,22 @@ function start(){
  if(!cfg.tanggal){const t=new Date();cfg.tanggal=ymd(t)}
  $('tgl').value=cfg.tanggal;
  $('places').innerHTML=PLACES.map(([p,s])=>`<button type="button" data-v="${p}" class="${p==='Gabungan'?'wide':''}" aria-pressed="${cfg.tempat===p}">${p==='Gabungan'?'Sidang gabungan':p}${s?`<small>${esc(s)}</small>`:''}</button>`).join('');
- const pics=(D&&D.pic)||[];
- $('pics').innerHTML=pics.map(n=>`<button type="button" data-v="${esc(n)}" aria-pressed="${cfg.pic===n}">${esc(n)}</button>`).join('');
- $('picOther').value=cfg.pic&&!pics.includes(cfg.pic)?cfg.pic:'';
+ const pics=ls.get('absen-pics',[]);
+ $('pics').innerHTML=pics.length>1?pics.map(n=>`<button type="button" data-v="${esc(n)}" aria-pressed="${cfg.pic===n}">${esc(n)}</button>`).join(''):'';
+ $('picOther').value=cfg.pic||'';
  $('dataState').textContent=D?`Daftar: ${D.people.length} nama. Diperbarui ${new Date(D.waktu).toLocaleString('id-ID')}.`:'';
 }
 $('places').onclick=e=>{const b=e.target.closest('button');if(!b)return;cfg.tempat=b.dataset.v;[...$('places').children].forEach(x=>x.setAttribute('aria-pressed',x===b))};
-$('pics').onclick=e=>{const b=e.target.closest('button');if(!b)return;cfg.pic=b.dataset.v;$('picOther').value='';[...$('pics').children].forEach(x=>x.setAttribute('aria-pressed',x===b))};
+$('pics').onclick=e=>{const b=e.target.closest('button');if(!b)return;cfg.pic=b.dataset.v;$('picOther').value=cfg.pic;[...$('pics').children].forEach(x=>x.setAttribute('aria-pressed',x===b))};
 $('picOther').oninput=e=>{cfg.pic=e.target.value.trim();[...$('pics').children].forEach(x=>x.setAttribute('aria-pressed','false'))};
 let prev=null;
 const nTick=s=>s?s.hadir.length+s.baru.length:0;
 const tPlace=t=>t==='Gabungan'?'Sidang gabungan':t;
 $('bStart').onclick=()=>{
  cfg.tanggal=$('tgl').value;$('moveBox').hidden=true;
- if(!cfg.tanggal||!cfg.tempat||!cfg.pic){$('mStart').textContent='Lengkapi tanggal, tempat, dan nama pengabsen.';return}
- $('mStart').textContent='';ls.set('absen-cfg',cfg);
+ cfg.pic=$('picOther').value.trim();
+ if(!cfg.tanggal||!cfg.tempat||!cfg.pic){$('mStart').textContent=!cfg.pic?'Ketik nama Anda sebagai pengabsen.':'Lengkapi tanggal dan tempat sidang.';return}
+ $('mStart').textContent='';ls.set('absen-cfg',cfg);{const h=ls.get('absen-pics',[]).filter(n=>n!==cfg.pic);h.unshift(cfg.pic);ls.set('absen-pics',h.slice(0,4))}
  const moved=prev&&(prev.cfg.tanggal!==cfg.tanggal||prev.cfg.tempat!==cfg.tempat);
  if(moved&&nTick(prev.S)&&!nTick(ls.get(key(),null))){
   const n=nTick(prev.S),b=$('moveBox');
