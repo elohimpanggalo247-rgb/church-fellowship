@@ -74,6 +74,13 @@ dialog p{margin:0 0 4px;color:var(--mute)}
 dialog .row{margin-top:18px;flex-wrap:nowrap}
 dialog button{margin:0}
 dialog button.danger{background:var(--warn)}
+.thead button{all:unset;cursor:pointer;display:flex;align-items:center;gap:4px;font:inherit;color:var(--mute);border-radius:6px;padding:2px 4px;margin:-2px -4px}
+.thead button.num{justify-content:flex-end}
+.thead button:hover{color:var(--ink);background:var(--bg)}
+.thead button[aria-sort]{color:var(--ink)}
+.thead button[aria-sort=ascending]::after{content:"▲";font-size:10px}
+.thead button[aria-sort=descending]::after{content:"▼";font-size:10px}
+@media(min-width:980px){.mobsort{display:none}}
 </style>
 </head>
 <body>
@@ -109,11 +116,12 @@ dialog button.danger{background:var(--warn)}
    <div class="row" style="margin-top:10px">
     <select id="kt"><option value="">Semua lokal</option><option>Palembang</option><option>Banyuasin</option><option>Indralaya</option><option>Belitang</option></select>
     <select id="ks"><option value="">Semua status</option><option>Aktif</option><option>Pasif</option><option>Tamu</option></select>
+    <select id="ko" class="mobsort" aria-label="Urutkan"><option value="nama|1">Urutkan: Nama A–Z</option><option value="nama|-1">Nama Z–A</option><option value="hadir|-1">Hadir terbanyak</option><option value="hadir|1">Hadir paling sedikit</option><option value="tempat|1">Lokal</option><option value="status|1">Status</option><option value="jk|1">JK</option><option value="id|1">ID Efata</option></select>
    </div>
    <div class="row" style="margin-top:10px;flex-wrap:wrap"><button class="chip" id="kd" aria-pressed="false" style="flex:0 0 auto">Tampilkan yang dobel saja</button></div>
    <p class="msg" id="km"></p>
    <p class="note" id="kc"></p>
-   <div class="thead"><span>Nama</span><span>Lokal</span><span>Status</span><span>JK</span><span>Hadir</span><span>ID Efata</span><span></span></div>
+   <div class="thead" id="kh"><button data-o="nama">Nama</button><button data-o="tempat">Lokal</button><button data-o="status">Status</button><button data-o="jk">JK</button><button data-o="hadir" class="num">Hadir</button><button data-o="id">ID Efata</button><span></span></div>
    <ul class="plist" id="kl"></ul>
   </div>
   <div class="card" id="sesiCard" hidden>
@@ -143,7 +151,7 @@ async function seed(pw){const r=await fetch('seed.enc.json',{cache:'no-store'});
  const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(e.iv)},key,b64(e.ct));return JSON.parse(new TextDecoder().decode(pt))}
 
 /* ---------- kelola jemaat ---------- */
-let K=null,kDob=false,kOpen='';
+let K=null,kDob=false,kOpen='',kO='nama',kD=1;
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm=s=>String(s||'').toLowerCase().replace(/\(.*?\)/g,'').replace(/[^a-z]/g,'');
 async function kLoad(){$('km').className='msg';$('km').textContent='Memuat daftar…';
@@ -168,9 +176,14 @@ function kRender(){if(!K)return;const q=norm($('kq').value),t=$('kt').value,st=$
  let ps=K.people.filter(p=>(!t||p.tempat===t)&&(!st||p.status===st)&&(!q||norm(p.nama+p.panggilan).includes(q)||norm(p.nama).includes(q)));
  if(kDob){const g={};K.people.forEach(p=>{const k=norm(p.nama);(g[k]=g[k]||[]).push(p)});const groups=Object.values(g).filter(x=>x.length>1&&x.some(p=>ps.includes(p)));
   $('kl').innerHTML=groups.length?groups.map(x=>`<li style="border:0;padding:0;background:transparent"><div class="grp"><small style="color:var(--mute)">Kemungkinan orang yang sama. Pilih yang dipertahankan; yang lain digabung ke situ.</small><ul class="plist">${x.map(p=>kRow(p,`<button class="mini" data-k="${esc(p.id)}" data-g="${esc(x.map(y=>y.id).join(','))}">Pertahankan ini</button>`)).join('')}</ul></div></li>`).join(''):'<li>Tidak ada nama dobel.</li>';return}
- ps.sort((a,b)=>a.nama.localeCompare(b.nama,'id'));
+ const val=p=>kO==='hadir'?(K.cnt[p.id]||0):String(p[kO]||'');
+ ps.sort((a,b)=>{const x=val(a),y=val(b);const c=kO==='hadir'?x-y:x.localeCompare(y,'id',{numeric:true});return (c||a.nama.localeCompare(b.nama,'id'))*(c?kD:1)});
+ [...$('kh').querySelectorAll('button')].forEach(b=>{if(b.dataset.o===kO)b.setAttribute('aria-sort',kD>0?'ascending':'descending');else b.removeAttribute('aria-sort')});
+ $('ko').value=kO+'|'+kD;if(!$('ko').value)$('ko').selectedIndex=-1;
  $('kl').innerHTML=ps.slice(0,400).map(p=>kRow(p)).join('')+(ps.length>400?`<li>${ps.length-400} nama lagi, persempit dengan pencarian.</li>`:'')+(ps.length?'':'<li>Tidak ada nama yang cocok.</li>')}
 ['kq','kt','ks'].forEach(i=>$(i).addEventListener('input',kRender));
+$('kh').onclick=e=>{const b=e.target.closest('button');if(!b)return;const o=b.dataset.o;if(kO===o)kD=-kD;else{kO=o;kD=o==='hadir'?-1:1}kRender()};
+$('ko').onchange=e=>{const[o,d]=e.target.value.split('|');kO=o;kD=Number(d);kRender()};
 $('kd').onclick=()=>{kDob=!kDob;$('kd').setAttribute('aria-pressed',kDob);kRender()};
 $('kl').onclick=async e=>{const b=e.target.closest('button');if(!b)return;
  if(b.dataset.t){const id=b.dataset.t,to=b.dataset.to,nm=(K.people.find(x=>x.id===id)||{}).nama||'';b.disabled=true;b.textContent='…';
