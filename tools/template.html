@@ -192,6 +192,7 @@ button{font:inherit;cursor:pointer}
 .abcols h4{font-size:14px;margin:8px 0 0;color:var(--mute);font-weight:600}.abcols h4 small{font-weight:500}.abg h3 small{color:var(--mute);font-weight:500}
 .jk{font-weight:700;font-size:14px}.jk.L{color:light-dark(#1d4ed8,#8fb0ff)}.jk.P{color:light-dark(#be185d,#ff92c2)}
 @media(max-width:700px){.abgrid{grid-template-columns:minmax(0,1fr)}.abk{grid-template-columns:repeat(2,minmax(0,1fr))}.abk .kpi b{font-size:30px}}
+.srcp{display:inline-block;margin-left:6px;font-size:12.5px;font-weight:600;color:var(--pri);background:var(--pri-t);border-radius:999px;padding:2px 10px}
 </style>
 
 <nav class="band bar0"><div class="wrap"><a class="brand" href="#dashboard"><span class="logo"><svg viewBox="0 0 24 24" fill="#fff"><rect x="10.5" y="3" width="3" height="18" rx="1"/><rect x="5" y="8" width="14" height="3" rx="1"/></svg></span><span>Sidang Jemaat Kristus<small>Palembang</small></span></a>
@@ -269,7 +270,7 @@ function route(){const h=location.hash.slice(1);
 window.addEventListener('hashchange',route);
 
 /* ---------- dashboard ---------- */
-const weeks=()=>W.map(r=>({...r,total:num(r.total)?r.total:num(r.plg)||num(r.bya)?(r.plg||0)+(r.bya||0):undefined})).sort((a,b)=>a.tanggal<b.tanggal?-1:1);
+const weeks=()=>W.map(r=>({...r,total:num(r.total)?r.total:r.appPart?undefined:num(r.plg)||num(r.bya)?(r.plg||0)+(r.bya||0):undefined})).sort((a,b)=>a.tanggal<b.tanggal?-1:1);
 function trend(ys){const n=ys.length;if(n<2)return{slope:0,at:()=>ys[0]};const mx=(n-1)/2,my=ys.reduce((a,b)=>a+b,0)/n;let sxy=0,sxx=0;ys.forEach((y,i)=>{sxy+=(i-mx)*(y-my);sxx+=(i-mx)**2});const sl=sxy/sxx;return{slope:sl,at:i=>my+sl*(i-mx)}}
 const arah=sl=>Math.abs(sl)<.15?'datar':sl>0?'naik':'turun';
 function kpis(){
@@ -281,14 +282,14 @@ function kpis(){
  const box=(t,c,k,subs)=>`<div class="kpi" style="--c:${c}"><div class="lab dotl">${t}</div><b>${val(k)} ${dl(k)}</b><small>rata-rata 4 minggu ${av(k)}</small>${rows(subs)}</div>`;
  const extra=[['absen','KS tidak hadir SPR',1],['kelompok','Sidang kelompok'],['remaja','Remaja'],['pemuda','Pemuda'],['anak','Anak']].filter(([k])=>w.some(r=>num(r[k])));
  const b=Number(S.baptis)||0,tg=Number(S.targetBaptis)||0,pc=tg?Math.min(100,b/tg*100):0,sas=S.sasaran,th=esc(S.tahun||'');
- $('kpis').innerHTML=`<p class="sec">Statistik SPR <strong>${L?'Minggu, '+esc(tgl(L.tanggal)):'belum ada data'}</strong>${Pv?` <span>(dibanding ${esc(tgl(Pv.tanggal))})</span>`:''}</p>
+ $('kpis').innerHTML=`<p class="sec">Statistik SPR <strong>${L?'Minggu, '+esc(tgl(L.tanggal)):'belum ada data'}</strong>${Pv?` <span>(dibanding ${esc(tgl(Pv.tanggal))})</span>`:''}${L&&L.src==='app'?` <span class="srcp">dari aplikasi absen${L.appPart?', sebagian tempat':''}${num(L.waTotal)&&L.waTotal!==L.total?' · laporan WA '+esc(L.waTotal):''}</span>`:''}</p>
  <div class="kpis3"><div class="kpi hi"><div class="lab">Total SPR gabungan</div><b>${val('total')} ${dl('total')}</b><small>rata-rata 4 minggu ${av('total')}</small>${rows([['plg','Palembang'],['bya','Banyuasin']])}</div>${box('SPR Palembang','var(--pri)','plg',[['sdra','Saudara'],['sdri','Saudari']])}${box('SPR Banyuasin','var(--acc)','bya',[['bsdra','Saudara'],['bsdri','Saudari']])}</div>
  ${extra.length?`<div class="kpisx">${extra.map(([k,l,inv])=>`<div class="kpi"><div class="lab">${l}</div><b>${val(k)} ${dl(k,inv)}</b><small>rata-rata 4 minggu ${av(k)}</small></div>`).join('')}</div>`:''}
  <p class="sec" style="margin-top:22px">Update Injil <strong>${th}</strong></p>
  <div class="panel inj"><div><b>${tg?esc(tg):'–'}</b><span>Target baptisan ${th}</span></div><div><b>${esc(b)}</b><span>Total baptisan</span></div><div class="kur"><b>${tg?esc(Math.max(0,tg-b)):'–'}</b><span>Kekurangan</span></div><div><b>${sas!=null&&sas!==''?esc(sas):'–'}</b><span>Total sasaran baptis</span></div><div class="mw"><div class="meter"><i style="width:${pc}%"></i></div><small>${tg?Math.round(pc)+'% dari target tercapai':''}</small></div></div>`;
  const t=w.filter(r=>num(r.total));
  if(t.length){const ys=t.map(r=>r.total),avg=ys.reduce((a,b)=>a+b,0)/ys.length,tr=trend(ys);
-  $('finding').textContent=`SPR gabungan rata-rata ${fmt(avg)} orang per minggu sejak ${tgl(t[0].tanggal)}, tren ${arah(tr.slope)} (${tr.slope>0?'+':''}${fmt(tr.slope)}/minggu). Minggu terakhir ${tgl(L.tanggal)}: ${L.total} orang.`;
+  $('finding').textContent=`SPR gabungan rata-rata ${fmt(avg)} orang per minggu sejak ${tgl(t[0].tanggal)}, tren ${arah(tr.slope)} (${tr.slope>0?'+':''}${fmt(tr.slope)}/minggu). Minggu terakhir dengan total lengkap ${tgl(t[t.length-1].tanggal)}: ${t[t.length-1].total} orang.`;
   $('htitle').textContent=`Kehadiran SPR gabungan, ${tglS(t[0].tanggal)} – ${tglS(t[t.length-1].tanggal)}`}
  else $('finding').textContent=loaded?'Belum ada angka mingguan.':'Memuat angka kehadiran…';
  const has=k=>w.some(r=>num(r[k])),pan=([k,l,c])=>`<div class="panel" style="--c:${c}"><div class="chead"><h2 class="dotl">${l}</h2><span class="tr" id="tr-${k}"></span></div><div class="fig sm" data-k="${k}"><svg></svg></div></div>`;
@@ -368,9 +369,24 @@ function abRender(){
  ${card('Tamu dan orang baru',baru.length+' orang',baru.length?`<ul>${baru.map(p=>li(p,p.status==='Tamu'?'tamu':'baru')).join('')}</ul>`:'<p class="note">Tidak ada minggu ini.</p>')}</div>`;
  $('abWeek').onchange=e=>{abWeek=e.target.value;abRender()};
 }
+/* angka SPR dihitung dari aplikasi absen (portal saja); minggu sebelumnya tetap dari laporan WA */
+function appSPR(){if(!AB||!AB.sesi||!AB.sesi.length)return;const pm={};AB.people.forEach(p=>pm[p.id]=p);
+ const dates=[...new Set(AB.sesi.map(x=>x.tanggal))];
+ dates.forEach(d=>{const a=AB.att[d]||{},tp=AB.sesi.filter(x=>x.tanggal===d).map(x=>x.tempat),gab=tp.includes('Gabungan');
+  const c={total:0,plg:0,bya:0,sdra:0,sdri:0,bsdra:0,bsdri:0};
+  Object.keys(a).forEach(id=>{const t=a[id];if(t==='Riwayat Efata')return;const p=pm[id]||{},pl=t==='Gabungan'?(p.tempat||'Palembang'):t,L=p.jk==='L';c.total++;
+   if(pl==='Palembang'){c.plg++;L?c.sdra++:c.sdri++}else if(pl==='Banyuasin'){c.bya++;L?c.bsdra++:c.bsdri++}});
+  let row=W.find(r=>r.tanggal===d);if(!row){row={tanggal:d};W.push(row)}
+  if(row.src!=='app'){row.waTotal=row.total;row.waPlg=row.plg;row.waBya=row.bya}
+  const hasP=gab||tp.includes('Palembang'),hasB=gab||tp.includes('Banyuasin');
+  if(hasP)Object.assign(row,{plg:c.plg,sdra:c.sdra,sdri:c.sdri});
+  if(hasB)Object.assign(row,{bya:c.bya,bsdra:c.bsdra,bsdri:c.bsdri});
+  const full=gab||(hasP&&hasB);row.total=full?c.total:num(row.waTotal)?row.waTotal:undefined;
+  row.src='app';row.appPart=!full});
+ kpis()}
 window.__absen=async pw=>{
  const DBX=window.SidangDB;if(!DBX||!DBX.init())return;const box=$('absenBox');box.hidden=false;box.innerHTML='<p class="note">Memuat absensi…</p>';
- try{await DBX.login(DBX.EMAIL.portal,pw);AB=await DBX.load(200);abRender()}
+ try{await DBX.login(DBX.EMAIL.portal,pw);AB=await DBX.load(200);appSPR();abRender()}
  catch(x){box.innerHTML='<p class="note">Absensi belum bisa dimuat'+(x.message==='pin'?' (akun portal di Firebase belum memakai kata sandi portal ini)':x.message==='izin'?' (aturan akses Firebase belum dipasang)':'')+'.</p>'}};
 /* ---------- notulen ---------- */
 const SL={belum:'Belum',proses:'Proses',selesai:'Selesai'};
