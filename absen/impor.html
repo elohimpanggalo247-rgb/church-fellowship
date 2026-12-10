@@ -92,6 +92,7 @@ button.sec:hover{background:var(--soft);filter:none}
 .tile span{display:block;color:var(--mute);font-size:13px;font-weight:500}
 .tile b{display:block;font-size:28px;line-height:1.15;margin-top:6px;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
 .tile::before{content:"";position:absolute;left:0;top:16px;bottom:16px;width:3px;border-radius:0 3px 3px 0;background:var(--c,var(--pri))}
+.tiles .tile:nth-child(5){grid-column:1/-1}@media(min-width:700px){.tiles .tile:nth-child(5){grid-column:auto}}
 .tile:nth-child(2){--c:var(--ok)}.tile:nth-child(3){--c:var(--mute)}.tile:nth-child(4){--c:var(--teal)}.tile:nth-child(5){--c:var(--pri)}
 .lokal{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
 .lokal div{background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:13px;color:var(--mute)}
@@ -179,6 +180,15 @@ dialog button.danger{background:var(--warn);border-color:var(--warn)}
  .act{justify-content:flex-end;flex-wrap:nowrap}
  .edit{margin-top:6px}
 }
+.sech{font-size:15px;margin:4px 0 10px}.sech small{font-weight:500;color:var(--mute);font-size:13px;margin-left:6px}
+.lgrid{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin-bottom:16px}
+.lc{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh);padding:16px 18px}
+.lc h3{margin:0;font-size:15px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}.lc h3 small{color:var(--mute);font-weight:500;font-size:13px}
+.lc .big{display:flex;align-items:baseline;gap:8px;margin-top:10px}.lc .big b{font-size:28px;line-height:1.1;font-variant-numeric:tabular-nums;color:var(--pri)}.lc .big span{color:var(--mute);font-size:13px}
+.lc .bar{height:6px;border-radius:99px;background:var(--soft);border:1px solid var(--line);margin:10px 0 12px;overflow:hidden}.lc .bar i{display:block;height:100%;background:var(--pri);border-radius:99px}
+.lc dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0;font-size:12.5px;color:var(--mute)}.lc dd{margin:0;color:var(--ink);font-weight:600;font-size:15px;font-variant-numeric:tabular-nums}
+@media(min-width:700px){.lgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:1180px){.lgrid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 </style>
 </head>
 <body>
@@ -213,6 +223,8 @@ dialog button.danger{background:var(--warn);border-color:var(--warn)}
   <section id="pRingkasan" class="page">
    <header class="ph"><div><h1>Ringkasan</h1><p id="rSub">Memuat…</p></div></header>
    <div class="tiles" id="rTiles"></div>
+   <h2 class="sech" id="rLH">Per lokal</h2>
+   <div class="lgrid" id="rLokal"></div>
    <div class="card"><h2>Absen terakhir</h2><p style="font-size:14px">Enam absen terbaru yang dikirim PIC.</p><ul class="slist" id="rLast"></ul></div>
   </section>
   <section id="pJemaat" class="page" hidden>
@@ -281,7 +293,14 @@ $('bOut').onclick=async()=>{if(!await ask('Keluar dari admin?','Untuk masuk lagi
 function rRender(){if(!K)return;const by=(k,v)=>K.people.filter(p=>p[k]===v).length;
  const T=[[K.people.length,'Total nama'],[by('status','Aktif'),'Aktif'],[by('status','Pasif'),'Pasif'],[by('status','Tamu'),'Tamu'],[SS.length,'Absen terkirim']];
  $('rTiles').innerHTML=T.map(([n,l])=>`<div class="tile"><span>${l}</span><b>${n}</b></div>`).join('');
- $('rSub').textContent=`Nama per lokal: Palembang ${by('tempat','Palembang')} · Banyuasin ${by('tempat','Banyuasin')} · Indralaya ${by('tempat','Indralaya')} · Belitang ${by('tempat','Belitang')}.`;
+ const last=SS.length?SS[0].tanggal:'';const AT=last?((K.att||{})[last]||{}):{};const pm={};K.people.forEach(p=>pm[p.id]=p);
+ $('rSub').textContent=last?'Kehadiran terakhir: Minggu, '+tgl(last)+'.':'Belum ada absen dari aplikasi.';
+ $('rLH').innerHTML='Per lokal'+(last?`<small>hadir ${esc(tgl(last))}</small>`:'');
+ $('rLokal').innerHTML=['Palembang','Banyuasin','Indralaya','Belitang'].map(pl=>{const ps=K.people.filter(p=>p.tempat===pl),ak=ps.filter(p=>p.status==='Aktif').length;
+  const H=Object.keys(AT).filter(id=>{const t=AT[id],p=pm[id];return t===pl||(t==='Gabungan'&&p&&(p.tempat||'Palembang')===pl)}).map(id=>pm[id]).filter(Boolean);
+  const hL=H.filter(p=>p.jk==='L').length,hT=H.filter(p=>p.status==='Tamu').length,pc=ak?Math.min(100,Math.round(H.length/ak*100)):0;
+  return `<div class="lc"><h3>${pl}<small>${ps.length} nama</small></h3><div class="big"><b>${last?H.length:'–'}</b><span>hadir${last?' · '+pc+'% dari '+ak+' aktif':' · '+ak+' aktif'}</span></div><div class="bar"><i style="width:${pc}%"></i></div>
+  <dl><div><dt>Saudara</dt><dd>${last?hL:'–'}</dd></div><div><dt>Saudari</dt><dd>${last?H.length-hL:'–'}</dd></div><div><dt>Tamu</dt><dd>${last?hT:'–'}</dd></div></dl></div>`}).join('');
  $('rLast').innerHTML=SS.length?SS.slice(0,6).map(x=>`<li><div><b>${esc(tgl(x.tanggal))} · ${esc(x.tempat==='Gabungan'?'Sidang gabungan':x.tempat)}</b><small>PIC ${esc(x.pic||'-')} · ${(x.hadir||[]).length} hadir</small></div><a class="mini sec" style="display:inline-flex;align-items:center;text-decoration:none;color:var(--ink)" href="#absen" data-k="${esc(x.tanggal+'_'+x.tempat)}">Lihat</a></li>`).join(''):'<li>Belum ada absen yang dikirim dari aplikasi.</li>'}
 const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 async function seed(pw){const r=await fetch('seed.enc.json',{cache:'no-store'});const e=await r.json();
