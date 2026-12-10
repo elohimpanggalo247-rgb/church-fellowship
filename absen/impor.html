@@ -189,6 +189,29 @@ dialog button.danger{background:var(--warn);border-color:var(--warn)}
 .lc dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0;font-size:12.5px;color:var(--mute)}.lc dd{margin:0;color:var(--ink);font-weight:600;font-size:15px;font-variant-numeric:tabular-nums}
 @media(min-width:700px){.lgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(min-width:1180px){.lgrid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.charts{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;margin-top:14px}
+.ch{border:1px solid var(--line);border-radius:12px;padding:12px 14px 8px;background:var(--soft)}
+.ch h4{margin:0;font-size:13px;display:flex;justify-content:space-between;align-items:baseline}.ch h4 b{font-size:20px;color:var(--c)}.ch h4 small{color:var(--mute);font-weight:500}
+.ch svg{display:block;width:100%;height:110px;margin-top:6px}
+.ch .ax{display:flex;justify-content:space-between;font-size:11px;color:var(--mute)}
+@media(min-width:700px){.charts{grid-template-columns:repeat(2,minmax(0,1fr))}.charts .ch:first-child{grid-column:1/-1}.charts .ch:first-child svg{height:150px}}
+@media(min-width:1180px){.charts{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.tiles.t4{grid-template-columns:repeat(2,minmax(0,1fr))}@media(min-width:700px){.tiles.t4{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.tiles.t4 .tile:nth-child(5){grid-column:auto}
+.seg{display:flex;gap:6px;overflow-x:auto;padding:14px 20px;border-bottom:1px solid var(--line)}
+.seg button{flex:none;height:36px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-weight:600;font-size:14px;white-space:nowrap}
+.seg button b{font-variant-numeric:tabular-nums;color:var(--mute);margin-left:4px}
+.seg button[aria-pressed=true]{background:var(--pri);border-color:var(--pri);color:#fff}.seg button[aria-pressed=true] b{color:#fff}
+.lg{padding:14px 20px;border-bottom:1px solid var(--line)}.lg:last-child{border-bottom:0}
+.lg h3{margin:0 0 8px;font-size:14px}.lg h3 small{color:var(--mute);font-weight:500}
+.lcols{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}@media(min-width:700px){.lcols{grid-template-columns:1fr 1fr}}
+.lcols h4{margin:0 0 6px;font-size:12px;color:var(--mute);font-weight:600}
+.nl{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.nl li{display:flex;justify-content:space-between;gap:10px;padding:6px 10px;border-radius:8px;font-size:14px}.nl li:nth-child(odd){background:var(--soft)}
+.nl li small{color:var(--mute);font-size:12.5px;white-space:nowrap}
+.empty{color:var(--mute);font-size:14px;padding:4px 0}
+#lBaru{margin-top:12px}
+@media(max-width:699px){.ph>.row{width:100%;flex-wrap:nowrap}.ph>.row>select{flex:1 1 0;width:auto!important}}
 </style>
 </head>
 <body>
@@ -211,6 +234,7 @@ dialog button.danger{background:var(--warn);border-color:var(--warn)}
    <a href="#ringkasan" data-p="ringkasan"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>Ringkasan</a>
    <a href="#jemaat" data-p="jemaat"><svg class="i" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/></svg>Jemaat</a>
    <a href="#absen" data-p="absen"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="17" rx="2"/><path d="M8 2.5v3M16 2.5v3M4 9h16M8.5 14.5l2.5 2.5 4.5-4.5"/></svg>Data absen</a>
+   <a href="#laporan" data-p="laporan"><svg class="i" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Laporan</a>
    <a href="#impor" data-p="impor"><svg class="i" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 19h16"/></svg>Impor &amp; unduh</a>
   </nav>
   <div class="who">
@@ -225,6 +249,7 @@ dialog button.danger{background:var(--warn);border-color:var(--warn)}
    <div class="tiles" id="rTiles"></div>
    <h2 class="sech" id="rLH">Per lokal</h2>
    <div class="lgrid" id="rLokal"></div>
+   <div class="card"><h2>Kehadiran per Minggu</h2><p style="font-size:14px">12 Minggu terakhir yang ada datanya. Sidang gabungan dan riwayat Efata dihitung ke lokal asal masing-masing orang.</p><div class="charts" id="rCharts"></div></div>
    <div class="card"><h2>Absen terakhir</h2><p style="font-size:14px">Enam absen terbaru yang dikirim PIC.</p><ul class="slist" id="rLast"></ul></div>
   </section>
   <section id="pJemaat" class="page" hidden>
@@ -249,6 +274,14 @@ dialog button.danger{background:var(--warn);border-color:var(--warn)}
     <div class="sumbar sb2" style="border-bottom:0"><p class="msg" id="sm"></p></div>
     <ul class="slist" id="sl"></ul>
    </div>
+  </section>
+  <section id="pLaporan" class="page" hidden>
+   <header class="ph"><div><h1>Laporan</h1><p>Kehadiran kaum saleh aktif untuk Minggu yang dipilih.</p></div>
+    <div class="row"><select id="lw" style="width:210px" aria-label="Pilih Minggu"></select><select id="lt" style="width:170px" aria-label="Lokal"><option value="">Semua lokal</option><option>Palembang</option><option>Banyuasin</option><option>Indralaya</option><option>Belitang</option></select></div></header>
+   <div class="tiles t4" id="lTiles"></div>
+   <div class="card"><h2>Tamu &amp; nama baru</h2><p style="font-size:14px">Nama yang diketik baru oleh PIC pada Minggu ini, ditambah tamu lama yang hadir.</p><div id="lBaru"></div></div>
+   <div class="card flush"><div style="padding:20px 20px 0"><h2>Tidak hadir</h2><p style="font-size:14px">Kaum saleh berstatus Aktif yang tidak hadir, dikelompokkan menurut berapa Minggu berturut-turut tidak hadir sampai Minggu ini.</p></div>
+    <div class="seg" id="lSeg"></div><div id="lAbs"></div></div>
   </section>
   <section id="pImpor" class="page" hidden>
    <header class="ph"><div><h1>Impor &amp; unduh</h1><p>Data awal dan rekap untuk Excel.</p></div></header>
@@ -281,7 +314,7 @@ $('fLogin').onsubmit=async e=>{e.preventDefault();$('m1').textContent='Masuk…'
  catch(x){$('m1').className='msg';$('m1').textContent=x.message==='pin'?'Email atau kata sandi salah.':'Gagal: '+x.message}};
 let entered=false;
 function enter(em){if(entered)return;entered=true;$('vLogin').hidden=true;$('app').hidden=false;$('uEm').textContent=em;route();kLoad();sLoad()}
-const PAGES=['ringkasan','jemaat','absen','impor'];
+const PAGES=['ringkasan','jemaat','absen','laporan','impor'];
 function route(){const h=location.hash.slice(1),pg=PAGES.includes(h)?h:'ringkasan';
  PAGES.forEach(x=>{$('p'+x[0].toUpperCase()+x.slice(1)).hidden=x!==pg});
  [...$('menu').children].forEach(a=>a.dataset.p===pg?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));window.scrollTo(0,0)}
@@ -290,7 +323,46 @@ document.querySelectorAll('[data-theme-toggle]').forEach(b=>b.onclick=()=>{const
 $('bOut').onclick=async()=>{if(!await ask('Keluar dari admin?','Untuk masuk lagi perlu email dan kata sandi admin.','Keluar'))return;
  try{await DB.raw().auth.signOut()}catch(e){}location.hash='';location.reload()};
 (async()=>{if(!DB||!DB.init())return;const u=await DB.waitUser();if(u&&u.email===$('em').value.trim())enter(u.email)})();
-function rRender(){if(!K)return;const by=(k,v)=>K.people.filter(p=>p[k]===v).length;
+/* ---------- grafik & laporan ---------- */
+const PL=['Palembang','Banyuasin','Indralaya','Belitang'];
+function weeks(){return Object.keys((K&&K.att)||{}).filter(d=>Object.keys(K.att[d]).length).sort()}
+function placeOf(id,t,pm){if(PL.includes(t))return t;const p=pm[id];return p?(p.tempat||'Palembang'):null}
+function pmap(){const m={};K.people.forEach(p=>m[p.id]=p);return m}
+function chart(vals,lbl,c){const W=320,H=100,mx=Math.max(1,...vals),n=vals.length,bw=W/n;
+ return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${vals.map((v,i)=>{const h=Math.round(v/mx*(H-6));return `<rect x="${(i*bw+bw*.18).toFixed(1)}" y="${H-h}" width="${(bw*.64).toFixed(1)}" height="${h}" rx="2" fill="${c}" opacity="${i===n-1?1:.55}"><title>${esc(lbl[i])}: ${v}</title></rect>`}).join('')}</svg>`}
+function cRender(){const W=weeks().slice(-12);if(!W.length){$('rCharts').innerHTML='<p class="empty">Belum ada data.</p>';return}const pm=pmap();
+ const S={Total:[],Palembang:[],Banyuasin:[],Indralaya:[],Belitang:[]};
+ W.forEach(d=>{const a=K.att[d],c={Total:0,Palembang:0,Banyuasin:0,Indralaya:0,Belitang:0};Object.keys(a).forEach(id=>{c.Total++;const pl=placeOf(id,a[id],pm);if(pl&&c[pl]!==undefined)c[pl]++});Object.keys(S).forEach(k=>S[k].push(c[k]))});
+ const C={Total:'var(--pri)',Palembang:'#2563eb',Banyuasin:'#ea580c',Indralaya:'#0d9488',Belitang:'#9333ea'};const lb=W.map(tgl);
+ $('rCharts').innerHTML=Object.keys(S).map(k=>{const v=S[k],l=v[v.length-1],pv=v[v.length-2];const dl=pv===undefined?'':l-pv;
+  return `<div class="ch" style="--c:${C[k]}"><h4><span>${k==='Total'?'Total gabungan':k}</span><span><b>${l}</b> <small>${dl===''?'':(dl>=0?'+':'')+dl}</small></span></h4>${chart(v,lb,C[k])}<div class="ax"><span>${esc(lb[0])}</span><span>${esc(lb[lb.length-1])}</span></div></div>`}).join('')}
+let lSel='',lB='all',lUser=false;
+function lRender(){if(!K)return;const W=weeks();const sel=$('lw');
+ const opts=W.slice(-16).reverse();sel.innerHTML=opts.map(d=>`<option value="${d}">Minggu, ${esc(tgl(d))}</option>`).join('');
+ if(!lUser||!opts.includes(lSel))lSel=opts[0]||'';sel.value=lSel;if(!lSel){$('lAbs').innerHTML='<p class="empty" style="padding:20px">Belum ada data.</p>';return}
+ const i=W.indexOf(lSel),pm=pmap(),A=K.att[lSel]||{},lt=$('lt').value;
+ const act=K.people.filter(p=>p.status==='Aktif'&&(!lt||(p.tempat||'Palembang')===lt));
+ const hadirN=Object.keys(A).filter(id=>!lt||placeOf(id,A[id],pm)===lt).length;
+ const absent=act.filter(p=>A[p.id]===undefined).map(p=>{let j=i,k=0;while(j>=0&&(K.att[W[j]]||{})[p.id]===undefined){k++;j--}return{p,k,last:j>=0?W[j]:''}});
+ const B={all:absent,1:absent.filter(x=>x.k===1),2:absent.filter(x=>x.k===2),3:absent.filter(x=>x.k===3),4:absent.filter(x=>x.k===4),5:absent.filter(x=>x.k>4)};
+ // tamu & baru
+ const ses=SS.filter(x=>x.tanggal===lSel);const baru=[];ses.forEach(x=>(x.baru||[]).forEach(n=>baru.push(Object.assign({sesi:x.tempat},n))));
+ const baruIds=new Set(baru.map(n=>n.id));
+ const tamuLama=Object.keys(A).map(id=>pm[id]).filter(p=>p&&p.status==='Tamu'&&!baruIds.has(p.id)&&(!lt||(p.tempat||'Palembang')===lt));
+ const bF=baru.filter(n=>!lt||(n.tempat||'Palembang')===lt);
+ $('lTiles').innerHTML=[['Hadir',hadirN],['Aktif tidak hadir',absent.length],['Nama baru diketik',bF.length],['Tamu lama hadir',tamuLama.length]].map(([l,n])=>`<div class="tile"><span>${l}</span><b>${n}</b></div>`).join('');
+ const li=(n,sub)=>`<li><span>${esc(n)}</span><small>${esc(sub)}</small></li>`;
+ $('lBaru').innerHTML=`<div class="lcols"><div><h4>Nama baru (${bF.length})</h4>${bF.length?`<ul class="nl">${bF.map(n=>li(n.nama,(n.jenis==='Tamu'?'Tamu':'Kaum saleh baru')+' · '+(n.sesi==='Gabungan'?'gabungan':n.sesi)+(n.ket?' · '+n.ket:''))).join('')}</ul>`:'<p class="empty">Tidak ada.</p>'}</div>
+  <div><h4>Tamu lama yang hadir (${tamuLama.length})</h4>${tamuLama.length?`<ul class="nl">${tamuLama.sort((a,b)=>a.nama.localeCompare(b.nama,'id')).map(p=>li(p.nama,placeOf(p.id,A[p.id],pm)||'')).join('')}</ul>`:'<p class="empty">Tidak ada.</p>'}</div></div>`;
+ const T={all:'Semua',1:'Baru Minggu ini',2:'2 Minggu',3:'3 Minggu',4:'4 Minggu',5:'Lebih dari 4'};
+ $('lSeg').innerHTML=['all','1','2','3','4','5'].map(k=>`<button data-b="${k}" aria-pressed="${lB===k}">${T[k]}<b>${B[k].length}</b></button>`).join('');
+ const L=B[lB]||[];const grp=lt?[lt]:PL;
+ $('lAbs').innerHTML=L.length?grp.map(pl=>{const g=L.filter(x=>(x.p.tempat||'Palembang')===pl).sort((a,b)=>b.k-a.k||a.p.nama.localeCompare(b.p.nama,'id'));if(!g.length)return'';
+  const col=(t,a)=>`<div><h4>${t} (${a.length})</h4>${a.length?`<ul class="nl">${a.map(x=>li(x.p.nama,(x.k>1?x.k+' Minggu · ':'')+(x.last?'terakhir '+tgl(x.last):'belum pernah tercatat'))).join('')}</ul>`:'<p class="empty">–</p>'}</div>`;
+  return `<div class="lg"><h3>${pl} <small>${g.length} orang</small></h3><div class="lcols">${col('Saudara',g.filter(x=>x.p.jk==='L'))}${col('Saudari',g.filter(x=>x.p.jk!=='L'))}</div></div>`}).join(''):'<p class="empty" style="padding:20px">Tidak ada.</p>'}
+$('lw').onchange=e=>{lSel=e.target.value;lUser=true;lRender()};$('lt').onchange=lRender;
+$('lSeg').onclick=e=>{const b=e.target.closest('button');if(b){lB=b.dataset.b;lRender()}};
+function rRender(){if(!K)return;cRender();lRender();const by=(k,v)=>K.people.filter(p=>p[k]===v).length;
  const T=[[K.people.length,'Total nama'],[by('status','Aktif'),'Aktif'],[by('status','Pasif'),'Pasif'],[by('status','Tamu'),'Tamu'],[SS.length,'Absen terkirim']];
  $('rTiles').innerHTML=T.map(([n,l])=>`<div class="tile"><span>${l}</span><b>${n}</b></div>`).join('');
  const last=SS.length?SS[0].tanggal:'';const AT=last?((K.att||{})[last]||{}):{};const pm={};K.people.forEach(p=>pm[p.id]=p);
