@@ -47,11 +47,14 @@
         (x.hadir || []).forEach(function (id) { a[id] = x.tempat; });
       });
       var known = {}; people.forEach(function (p) { known[p.id] = 1; });
+      ((g[0].exists && g[0].data().hapus) || []).forEach(function (id) { known[id] = 1; });
       ss.forEach(function (d) {
         (d.data().baru || []).forEach(function (n) {
           if (n.id && !known[n.id]) { known[n.id] = 1; people.push({ id: n.id, nama: n.nama, panggilan: '', jk: n.jk, kategori: n.jenis === 'Tamu' ? 'Tamu' : 'KS', status: n.jenis === 'Tamu' ? 'Tamu' : 'Aktif', tempat: n.tempat || 'Palembang', kecamatan: '' }); }
         });
       });
+      var gabung = (g[0].exists && g[0].data().gabung) || {};
+      Object.keys(att).forEach(function (d) { var a = att[d]; Object.keys(gabung).forEach(function (from) { if (a[from] !== undefined) { if (a[gabung[from]] === undefined) a[gabung[from]] = a[from]; delete a[from]; } }); });
       return { ok: true, people: people, att: att, sesi: sesi, pic: (g[2].exists && g[2].data().pic) || [], waktu: new Date().toISOString() };
     } catch (e) { throw err(e); }
   }
