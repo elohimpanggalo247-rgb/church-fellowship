@@ -104,7 +104,8 @@ button{font:inherit;cursor:pointer}
 .msel{display:none}
 .tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 14px}
 .tools input,.tools select,.msel select{font:inherit;font-size:17px;padding:9px 14px;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:12px;min-height:48px}
-.tools .tqw{flex:1 1 220px;display:flex}.tools .tqw[hidden]{display:none}.tools input{flex:1}
+.tools .tqw{flex:1 1 220px;display:flex}
+@media(max-width:600px){.tools{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}.tools .tqw,.tools #frR,.tools #fp{grid-column:1/-1}.tools select,.tools input{width:100%;font-size:16px;min-height:46px}.tools select:not([hidden])+select:not([hidden]){grid-column:auto}}.tools .tqw[hidden]{display:none}.tools input{flex:1}
 .lead{font-size:17px;margin:0 0 6px;color:var(--mute)}
 .lead b{color:var(--ink)}
 .cath{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:22px;margin:34px 0 12px;letter-spacing:-.015em}
@@ -118,30 +119,31 @@ button{font:inherit;cursor:pointer}
 .wat{width:100%;min-height:320px;font:15px/1.5 ui-monospace,monospace;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink)}
 .rapat{display:flex;justify-content:space-between;align-items:baseline;padding:22px 0 6px;font-weight:700;font-size:17px}
 .rapat span{font-weight:500;font-size:15px;color:var(--mute)}
-.cards{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;margin-top:8px;max-width:880px}
-.grp{background:var(--panel);border-radius:16px;box-shadow:var(--sh2);border:1px solid color-mix(in srgb,var(--line) 60%,transparent);overflow:hidden}
-.grph{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:16px 22px 4px;color:var(--pri);font-weight:700;font-size:15px}
-.grph small{font-weight:500;font-size:14px;color:var(--mute)}
-.item{padding:16px 22px 18px;border-top:1px solid var(--line)}
-.grph+.item{border-top:0;padding-top:6px}
-.item summary:hover h3{color:var(--pri)}
-.item summary{list-style:none;cursor:pointer;display:flex;flex-direction:column;gap:6px}
+.cards{background:var(--panel);border-radius:16px;box-shadow:var(--sh2);border:1px solid var(--line);overflow:hidden;margin-top:8px;max-width:880px}
+.grp+.grp{border-top:1px solid var(--line)}
+.grph{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 20px;background:var(--soft);color:var(--mute);font-weight:600;font-size:13.5px;border-bottom:1px solid var(--line)}
+.grph small{font-weight:600;font-size:12px;color:var(--mute);background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:1px 8px}
+.item{border-top:1px solid var(--line)}
+.grph+.item{border-top:0}
+.item summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:start;padding:14px 20px 14px}
 .item summary::-webkit-details-marker{display:none}
-.item .who{font-size:16px;color:var(--mute);line-height:1.55}
+.item summary:hover{background:var(--soft)}
+.item[open] summary{background:var(--soft)}
+.item h3{margin:0;font-size:17px;line-height:1.4;font-weight:600;letter-spacing:-.005em;grid-column:1}
+.item .iside{grid-column:2;grid-row:1/3;display:flex;align-items:center;gap:8px;padding-top:1px}
+.item .chev{width:18px;height:18px;color:var(--mute);transition:transform .2s;flex:none}
+.item[open] .chev{transform:rotate(90deg)}
+.item .who{grid-column:1;font-size:14.5px;color:var(--mute);line-height:1.5;display:flex;flex-wrap:wrap;gap:2px 10px}
 .item .who b{color:var(--ink);font-weight:600}
-.nobody{font-style:italic}
-.more{font-size:15px;color:var(--pri);font-weight:600;margin-top:2px}
-.more::after{content:" \203A"}
-.item[open] .more{display:none}
-.item .body{display:flex;flex-direction:column;gap:14px;margin-top:14px}
-.ch{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
-.item h3{margin:0;font-size:19px;line-height:1.4;font-weight:700;letter-spacing:-.01em}
+.nobody{color:var(--mute)}
+.item .body{display:flex;flex-direction:column;gap:12px;padding:2px 20px 18px;background:var(--soft)}
+.tag{font-size:13px;font-weight:600;color:var(--pri)}
 .tag{font-size:14px;font-weight:600;color:var(--pri)}
-.st{font-size:14px;font-weight:600;padding:4px 12px 4px 10px;border-radius:999px;white-space:nowrap;display:inline-flex;align-items:center;gap:6px;flex:none}
+.st{font-size:12.5px;font-weight:600;padding:3px 10px 3px 8px;border-radius:999px;white-space:nowrap;display:inline-flex;align-items:center;gap:6px;flex:none}
 .st::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
 .st.belum{color:var(--brick);background:var(--rose-t)}.st.proses{color:var(--amber);background:var(--amb-t)}.st.selesai{color:var(--green);background:var(--grn-t)}
-.item p{margin:0;font-size:17px;color:var(--ink)}
-.grid{display:grid;grid-template-columns:8.5em minmax(0,1fr);gap:10px 14px;font-size:16px;background:var(--soft);border-radius:14px;padding:14px 16px;margin:0}
+.item p{margin:0;font-size:16px;color:var(--ink)}
+.grid{display:grid;grid-template-columns:8.5em minmax(0,1fr);gap:8px 14px;font-size:15.5px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:0}
 .grid dt{color:var(--mute);font-size:15px}
 .grid dd{margin:0}
 .cf{display:flex;gap:10px;flex-wrap:wrap;margin-top:auto}
@@ -176,7 +178,7 @@ button{font:inherit;cursor:pointer}
  .msel{display:flex;flex-direction:column;gap:6px;margin-bottom:16px;font-size:15px;color:var(--mute);font-weight:500}
  .msel select{width:100%;font-weight:600;color:var(--ink)}
 }
-@media(max-width:600px){.theme span{display:none}.brand small{display:none}.kpis3{grid-template-columns:minmax(0,1fr)}.kpi{padding:20px}.kpi b{font-size:40px}.kpi.hi b{font-size:48px}.inj{grid-template-columns:repeat(2,minmax(0,1fr));padding:20px}.inj b{font-size:34px}.panel{padding:18px}.two{grid-template-columns:minmax(0,1fr)}.others{grid-template-columns:minmax(0,1fr)}.fg{grid-template-columns:minmax(0,1fr)}.pics{grid-template-columns:minmax(0,1fr)}.grid{grid-template-columns:minmax(0,1fr);gap:2px}.grid dd{margin-bottom:8px}.item{padding:16px 18px}.grph{padding:14px 18px 2px}.hrow{margin-bottom:20px}.names{grid-template-columns:minmax(0,1fr)}.cath{font-size:20px}}
+@media(max-width:600px){.theme span{display:none}.brand small{display:none}.kpis3{grid-template-columns:minmax(0,1fr)}.kpi{padding:20px}.kpi b{font-size:40px}.kpi.hi b{font-size:48px}.inj{grid-template-columns:repeat(2,minmax(0,1fr));padding:20px}.inj b{font-size:34px}.panel{padding:18px}.two{grid-template-columns:minmax(0,1fr)}.others{grid-template-columns:minmax(0,1fr)}.fg{grid-template-columns:minmax(0,1fr)}.pics{grid-template-columns:minmax(0,1fr)}.grid{grid-template-columns:minmax(0,1fr);gap:2px}.grid dd{margin-bottom:8px}.item summary{padding:13px 16px}.item .body{padding:2px 16px 16px}.grph{padding:9px 16px}.hrow{margin-bottom:20px}.names{grid-template-columns:minmax(0,1fr)}.cath{font-size:20px}}
 .abhead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:30px 0 12px}
 .abhead select{font:inherit;font-size:16px;padding:8px 12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:12px;min-height:46px}
 .abk{margin-top:0;grid-template-columns:repeat(4,minmax(0,1fr))}.abk .kpi b{font-size:36px}
@@ -193,6 +195,7 @@ button{font:inherit;cursor:pointer}
 .jk{font-weight:700;font-size:14px}.jk.L{color:light-dark(#1d4ed8,#8fb0ff)}.jk.P{color:light-dark(#be185d,#ff92c2)}
 @media(max-width:700px){.abgrid{grid-template-columns:minmax(0,1fr)}.abk{grid-template-columns:repeat(2,minmax(0,1fr))}.abk .kpi b{font-size:30px}}
 .srcp{display:inline-block;margin-left:6px;font-size:12.5px;font-weight:600;color:var(--pri);background:var(--pri-t);border-radius:999px;padding:2px 10px}
+@media(max-width:600px){.item summary{grid-template-columns:auto minmax(0,1fr) auto;column-gap:10px}.item h3{grid-column:1/3}.item .iside{display:contents}.item .st{grid-column:1;grid-row:2;align-self:center}.item .chev{grid-column:3;grid-row:1;margin-top:3px}.item .who{grid-column:2/4;grid-row:2;align-self:center}}
 </style>
 
 <nav class="band bar0"><div class="wrap"><a class="brand" href="#dashboard"><span class="logo"><svg viewBox="0 0 24 24" fill="#fff"><rect x="10.5" y="3" width="3" height="18" rx="1"/><rect x="5" y="8" width="14" height="3" rx="1"/></svg></span><span>Sidang Jemaat Kristus<small>Palembang</small></span></a>
@@ -441,14 +444,14 @@ function list(){
 }
 function card(p,showCat){
  const row=(k,v)=>v?`<dt>${k}</dt><dd>${esc(v)}</dd>`:'';
- return`<details class="item" id="c-${esc(p.id)}"><summary><div class="ch"><h3>${esc(p.judul)}</h3><span class="st ${esc(p.status)}">${esc(SL[p.status]||p.status)}</span></div>
- <div class="who">${p.pic?`Dikerjakan: <b>${esc(p.pic)}</b>`:'<span class="nobody">Belum ada yang ditugaskan</span>'}${p.tenggat?`<br>Tenggat: <b>${esc(tgl(p.tenggat))}</b>`:''}${showCat?`<br>Rapat ${esc(tgl(p.tanggal))}`:''}</div><span class="more">Lihat detail</span></summary>
+ return`<details class="item" id="c-${esc(p.id)}"><summary><h3>${esc(p.judul)}</h3><span class="iside"><span class="st ${esc(p.status)}">${esc(SL[p.status]||p.status)}</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span>
+ <div class="who">${p.pic?`<span><b>${esc(p.pic)}</b></span>`:'<span class="nobody">Belum ditugaskan</span>'}${p.tenggat?`<span>Tenggat ${esc(tgl(p.tenggat))}</span>`:''}${showCat?`<span>Rapat ${esc(tgl(p.tanggal))}</span>`:''}</div></summary>
  <div class="body">${p.poin?`<p>${esc(p.poin)}</p>`:''}<dl class="grid">${row('Tindak lanjut',p.tl)}${row('Hasil',p.hasil||'Belum ada')}</dl>
  <div class="cf">${cm?`<button class="ghost" data-c="${esc(p.id)}">Beri masukan</button>`:''}${canEdit?`<button class="ghost" data-e="${esc(p.id)}">Ubah</button><button class="ghost danger" data-d="${esc(p.id)}">Hapus</button>`:''}</div></div></details>`;
 }
 function groups(items,key,showCat){
  const m=new Map();items.forEach(p=>{const k=key(p)||'Lainnya';if(!m.has(k))m.set(k,[]);m.get(k).push(p)});
- return`<div class="cards">${[...m].map(([k,it])=>`<section class="grp"><div class="grph">${esc(k)}<small>${it.length} poin</small></div>${it.map(p=>card(p,showCat)).join('')}</section>`).join('')}</div>`;
+ return`<div class="cards">${[...m].map(([k,it])=>`<section class="grp"><div class="grph">${esc(k)}${it.length>1?`<small>${it.length}</small>`:''}</div>${it.map(p=>card(p,showCat)).join('')}</section>`).join('')}</div>`;
 }
 const bySub=p=>p.sub;
 function waText(){
