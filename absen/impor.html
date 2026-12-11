@@ -258,7 +258,7 @@ dialog button.danger{background:var(--warn);border-color:var(--warn)}
    <header class="ph"><div><h1>Kaum Saleh</h1><p>Ubah lokal, status, atau nama. Gabungkan nama dobel, atau hapus yang keliru.</p></div></header>
    <div class="card flush" id="kelola">
     <div class="tb">
-     <input id="kq" class="grow" type="search" placeholder="Cari nama atau panggilan">
+     <input id="kq" class="grow" type="search" name="cari-ks" placeholder="Cari nama atau panggilan" autocomplete="off" autocorrect="off" spellcheck="false" data-lpignore="true" data-1p-ignore>
      <select id="kt"><option value="">Semua lokal</option><option>Palembang</option><option>Banyuasin</option><option>Indralaya</option><option>Belitang</option></select>
      <select id="ks"><option value="">Semua status</option><option>Aktif</option><option>Pasif</option><option>Tamu</option></select>
      <select id="ko" class="mobsort grow" aria-label="Urutkan"><option value="nama|1">Urutkan: Nama A–Z</option><option value="nama|-1">Nama Z–A</option><option value="hadir|-1">Hadir terbanyak</option><option value="hadir|1">Hadir paling sedikit</option><option value="tempat|1">Lokal</option><option value="status|1">Status</option><option value="jk|1">JK</option><option value="id|1">ID Efata</option></select>
@@ -291,7 +291,7 @@ dialog button.danger{background:var(--warn);border-color:var(--warn)}
     <div class="card">
      <h2>Impor data awal</h2>
      <p>Memasukkan 403 nama kaum saleh dan riwayat hadir Jan–Okt 2026 ke Firebase. Cukup sekali. Kalau sudah pernah diimpor, data kaum saleh akan ditimpa.</p>
-     <label for="pp">Kata sandi portal</label><input id="pp" type="password">
+     <label for="pp">Kata sandi portal</label><input id="pp" type="password" autocomplete="new-password">
      <button id="bImp" type="button">Impor data awal</button><p class="msg" id="m2"></p>
     </div>
     <div class="card">
@@ -315,7 +315,7 @@ $('fLogin').onsubmit=async e=>{e.preventDefault();$('m1').textContent='Masuk…'
  try{await DB.login($('em').value.trim(),$('pw').value);$('m1').textContent='';$('pw').value='';enter($('em').value.trim())}
  catch(x){$('m1').className='msg';$('m1').textContent=x.message==='pin'?'Email atau kata sandi salah.':'Gagal: '+x.message}};
 let entered=false;
-function enter(em){if(entered)return;entered=true;$('vLogin').hidden=true;$('app').hidden=false;$('uEm').textContent=em;route();kLoad();sLoad()}
+function enter(em){if(entered)return;entered=true;const clr=()=>{if($('kq').value.includes('@')){$('kq').value='';kRender&&K&&kRender()}};clr();setTimeout(clr,300);setTimeout(clr,1500);$('vLogin').hidden=true;$('app').hidden=false;$('uEm').textContent=em;route();kLoad();sLoad()}
 const PAGES=['ringkasan','jemaat','absen','laporan','impor'];
 function route(){const h=location.hash.slice(1),pg=PAGES.includes(h)?h:'ringkasan';
  PAGES.forEach(x=>{$('p'+x[0].toUpperCase()+x.slice(1)).hidden=x!==pg});
