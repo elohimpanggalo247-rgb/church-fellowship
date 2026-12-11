@@ -61,8 +61,11 @@
   function watchDay(tanggal, cb) {
     if (!init()) return function () {};
     return db.collection('sesi').where('tanggal', '==', tanggal).onSnapshot(function (q) {
-      var att = {}; q.forEach(function (d) { var x = d.data(); (x.hadir || []).forEach(function (id) { att[id] = x.tempat; }); });
-      cb(att);
+      var att = {}, ex = { baru: {}, tempat: [] };
+      q.forEach(function (d) { var x = d.data(); ex.tempat.push(x.tempat);
+        (x.hadir || []).forEach(function (id) { att[id] = x.tempat; });
+        (x.baru || []).forEach(function (n) { ex.baru[n.id] = { jk: n.jk, tempat: n.tempat }; }); });
+      cb(att, ex);
     }, function () {});
   }
   async function saveSesi(cfg, S) {
