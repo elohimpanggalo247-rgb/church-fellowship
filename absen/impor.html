@@ -315,7 +315,11 @@ $('fLogin').onsubmit=async e=>{e.preventDefault();$('m1').textContent='Masuk…'
  try{await DB.login($('em').value.trim(),$('pw').value);$('m1').textContent='';$('pw').value='';enter($('em').value.trim())}
  catch(x){$('m1').className='msg';$('m1').textContent=x.message==='pin'?'Email atau kata sandi salah.':'Gagal: '+x.message}};
 let entered=false;
-function enter(em){if(entered)return;entered=true;const clr=()=>{if($('kq').value.includes('@')){$('kq').value='';kRender&&K&&kRender()}};clr();setTimeout(clr,300);setTimeout(clr,1500);$('vLogin').hidden=true;$('app').hidden=false;$('uEm').textContent=em;route();kLoad();sLoad()}
+let liveT=null,liveU=null;
+function live(){if(liveU)return;const d=new Date();d.setDate(d.getDate()-120);const since=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');let first=true;
+ liveU=DB.raw().db.collection('sesi').where('tanggal','>=',since).onSnapshot(()=>{if(first){first=false;return}clearTimeout(liveT);liveT=setTimeout(()=>{sLoad();if(!kOpen)kLoad()},2500)},()=>{});
+ DB.watchDoc('jemaat/daftar',()=>{clearTimeout(liveT);liveT=setTimeout(()=>{sLoad();if(!kOpen)kLoad()},2500)})}
+function enter(em){if(entered)return;entered=true;live();const clr=()=>{if($('kq').value.includes('@')){$('kq').value='';kRender&&K&&kRender()}};clr();setTimeout(clr,300);setTimeout(clr,1500);$('vLogin').hidden=true;$('app').hidden=false;$('uEm').textContent=em;route();kLoad();sLoad()}
 const PAGES=['ringkasan','jemaat','absen','laporan','impor'];
 function route(){const h=location.hash.slice(1),pg=PAGES.includes(h)?h:'ringkasan';
  PAGES.forEach(x=>{$('p'+x[0].toUpperCase()+x.slice(1)).hidden=x!==pg});

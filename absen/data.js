@@ -61,23 +61,54 @@
   function watchDay(tanggal, cb) {
     if (!init()) return function () {};
     return db.collection('sesi').where('tanggal', '==', tanggal).onSnapshot(function (q) {
-      var att = {}, ex = { baru: {}, tempat: [] };
+      var att = {}, ex = { baru: {}, tempat: [], docs: {} };
       q.forEach(function (d) { var x = d.data(); ex.tempat.push(x.tempat);
+        var bid = {}; (x.baru || []).forEach(function (n) { bid[n.id] = 1; ex.baru[n.id] = { jk: n.jk, tempat: n.tempat }; });
         (x.hadir || []).forEach(function (id) { att[id] = x.tempat; });
-        (x.baru || []).forEach(function (n) { ex.baru[n.id] = { jk: n.jk, tempat: n.tempat }; }); });
+        ex.docs[x.tempat] = { hadir: (x.hadir || []).filter(function (id) { return !bid[id]; }), baru: x.baru || [], pic: x.pic || '' }; });
       cb(att, ex);
     }, function () {});
   }
-  async function saveSesi(cfg, S) {
-    var baru = S.baru.map(function (n) {
-      if (!n.id) n.id = 'B' + cfg.tanggal.replace(/-/g, '').slice(2) + Math.random().toString(36).slice(2, 7);
-      return { id: n.id, tmp: n.tmp, nama: n.nama, jk: n.jk, jenis: n.jenis, ket: n.ket || '', tempat: cfg.tempat === 'Gabungan' ? 'Palembang' : cfg.tempat };
-    });
-    var doc = { tanggal: cfg.tanggal, tempat: cfg.tempat, pic: cfg.pic, hadir: S.hadir.concat(baru.map(function (n) { return n.id; })),
-      baru: baru, hitung: S.hitung === '' || S.hitung == null ? '' : Number(S.hitung), diubah: firebase.firestore.FieldValue.serverTimestamp() };
-    try { await db.doc('sesi/' + cfg.tanggal + '_' + cfg.tempat).set(doc); } catch (e) { throw err(e); }
-    return baru;
+  function watchDoc(path, cb) {
+    if (!init()) return function () {};
+    var first = true;
+    return db.doc(path).onSnapshot(function () { if (first) { first = false; return; } cb(); }, function () {});
   }
-  window.SidangDB = { EMAIL: EMAIL, init: init, login: login, waitUser: waitUser, load: load, watchDay: watchDay, saveSesi: saveSesi,
+  function newId(tanggal) { return 'B' + tanggal.replace(/-/g, '').slice(2) + Math.random().toString(36).slice(2, 7); }
+  /* Simpan absen. Beberapa PIC di tempat yang sama digabung: centangan baru (pend) ditambahkan,
+     yang dihapus (rm) dikeluarkan, sisanya mengikuti yang sudah ada di server. replace:true menimpa. */
+  async function saveSesi(cfg, S, opt) {
+    opt = opt || {};
+    var lok = cfg.tempat === 'Gabungan' ? 'Palembang' : cfg.tempat;
+    var norm = function (n) { if (!n.id) n.id = newId(cfg.tanggal);
+      return { id: n.id, tmp: n.tmp || '', nama: n.nama, jk: n.jk, jenis: n.jenis, ket: n.ket || '', tempat: n.tempat || lok }; };
+    var ref = db.doc('sesi/' + cfg.tanggal + '_' + cfg.tempat);
+    var hitungL = S.hitung === '' || S.hitung == null ? '' : Number(S.hitung);
+    try {
+      if (opt.replace) {
+        var baru0 = S.baru.map(norm);
+        await ref.set({ tanggal: cfg.tanggal, tempat: cfg.tempat, pic: cfg.pic, hadir: S.hadir.concat(baru0.map(function (n) { return n.id; })),
+          baru: baru0, hitung: hitungL, diubah: firebase.firestore.FieldValue.serverTimestamp() });
+        return { hadir: S.hadir.slice(), baru: baru0 };
+      }
+      return await db.runTransaction(async function (t) {
+        var g = await t.get(ref), r = g.exists ? g.data() : {};
+        var rb = r.baru || [], bid = {}; rb.forEach(function (n) { bid[n.id] = 1; });
+        var rh = (r.hadir || []).filter(function (id) { return !bid[id]; });
+        var rm = {}; (S.rm || []).forEach(function (id) { rm[id] = 1; });
+        var set = {}, hadir = [];
+        rh.concat(S.pend || []).forEach(function (id) { if (!rm[id] && !set[id]) { set[id] = 1; hadir.push(id); } });
+        var rmB = {}; (S.rmB || []).forEach(function (id) { rmB[id] = 1; });
+        var bm = {}, baru = [];
+        rb.concat(S.baru.map(norm)).forEach(function (n) { if (!rmB[n.id]) bm[n.id] = n; });
+        Object.keys(bm).forEach(function (k) { baru.push(bm[k]); });
+        var pics = (r.pic ? String(r.pic).split(', ') : []); if (pics.indexOf(cfg.pic) < 0) pics.push(cfg.pic);
+        t.set(ref, { tanggal: cfg.tanggal, tempat: cfg.tempat, pic: pics.join(', '), hadir: hadir.concat(baru.map(function (n) { return n.id; })),
+          baru: baru, hitung: hitungL !== '' ? hitungL : (r.hitung == null ? '' : r.hitung), diubah: firebase.firestore.FieldValue.serverTimestamp() });
+        return { hadir: hadir, baru: baru };
+      });
+    } catch (e) { throw err(e); }
+  }
+  window.SidangDB = { EMAIL: EMAIL, init: init, login: login, waitUser: waitUser, load: load, watchDay: watchDay, watchDoc: watchDoc, newId: newId, saveSesi: saveSesi,
     raw: function () { init(); return { db: db, auth: auth }; } };
 })();

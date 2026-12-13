@@ -250,9 +250,12 @@ $('fLock').onsubmit=async e=>{e.preventDefault();pin=$('pin').value.trim();$('bL
  $('bLock').disabled=false};
 
 /* ---------- mulai ---------- */
+let pW=null,pT=null;
+function peopleWatch(){if(pW)return;pW=DB.watchDoc('jemaat/daftar',()=>{clearTimeout(pT);pT=setTimeout(async()=>{try{const j=await DB.load(400);D=j;ls.set('absen-data',j);if(!$('sMain').hidden)render()}catch(e){}},1500)})}
 function start(){
+ peopleWatch();
  show('sStart');$('moveBox').hidden=true;$('mStart').textContent='';
- const h=ls.get('absen-hapus',null);if(h){DB.saveSesi(h,{hadir:[],baru:[],hitung:''}).then(()=>ls.set('absen-hapus',null)).catch(()=>{})}
+ const h=ls.get('absen-hapus',null);if(h){DB.saveSesi(h,{hadir:[],baru:[],hitung:''},{replace:true}).then(()=>ls.set('absen-hapus',null)).catch(()=>{})}
  {const td=ymd(new Date());if(!cfg.tanggal||cfg.tanggal<td)cfg.tanggal=td}
  $('tgl').value=cfg.tanggal;
  $('places').innerHTML=PLACES.map(([p,s])=>`<button type="button" data-v="${p}" class="${p==='Gabungan'?'wide':''}" aria-pressed="${cfg.tempat===p}">${p==='Gabungan'?'Sidang gabungan':p}${s?`<small>${esc(s)}</small>`:''}</button>`).join('');
@@ -280,18 +283,19 @@ $('bStart').onclick=()=>{
  openSesi()};
 async function moveSesi(){
  const o=prev;prev=null;
- const ns={hadir:o.S.hadir.slice(),baru:o.S.baru.map(n=>Object.assign({},n)),hitung:o.S.hitung,sentAt:null,dirty:true,pic:cfg.pic};
+ const ns={pend:o.S.hadir.slice(),rm:[],rmB:[],synced:[],hadir:o.S.hadir.slice(),baru:o.S.baru.map(n=>Object.assign({},n)),hitung:o.S.hitung,sentAt:null,dirty:true,pic:cfg.pic};
  const empty={hadir:[],baru:[],hitung:'',sentAt:Date.now(),pic:o.cfg.pic};
  ls.set('absen-sesi|'+o.cfg.tanggal+'|'+o.cfg.tempat,empty);
  const a=(D.att||{})[o.cfg.tanggal];if(a)Object.keys(a).forEach(id=>{if(a[id]===o.cfg.tempat)delete a[id]});
- DB.saveSesi(o.cfg,empty).catch(()=>{ls.set('absen-hapus',o.cfg)});
+ DB.saveSesi(o.cfg,empty,{replace:true}).catch(()=>{ls.set('absen-hapus',o.cfg)});
  openSesi(ns);autosave()}
 
 /* ---------- sesi ---------- */
 function openSesi(pre){
  S=pre||ls.get(key(),null);
- if(!S){S={hadir:[],baru:[],hitung:'',sentAt:null,pic:cfg.pic};
-  const a=(D.att||{})[cfg.tanggal]||{};Object.keys(a).forEach(id=>{if(a[id]===cfg.tempat)S.hadir.push(id)})}
+ if(!S){S={hadir:[],baru:[],hitung:'',sentAt:null,pic:cfg.pic,pend:[],rm:[],rmB:[],synced:[]};}
+ if(!S.pend)S.pend=S.hadir.slice();if(!S.rm)S.rm=[];if(!S.rmB)S.rmB=[];if(!S.synced)S.synced=[];
+ S.baru.forEach(n=>{if(!n.id)n.id=DB.newId(cfg.tanggal)});
  if(S.pic!==cfg.pic){S.pic=cfg.pic;if(nTick(S)){S.dirty=true;saveS();setTimeout(autosave,0)}}
  if(pre)saveS();
  fScope='semua';q='';$('q').value='';view='list';
@@ -303,7 +307,14 @@ async function leave(){
  window.scrollTo(0,0);start()}
 $('bBack').onclick=leave;
 let unwatch=null;
-function poll(){if(unwatch)unwatch();unwatch=DB.watchDay(cfg.tanggal,(att,ex)=>{OTHX=ex||{baru:{},tempat:[]};const o={};Object.keys(att).forEach(id=>{if(att[id]!==cfg.tempat)o[id]=att[id]});OTH=o;if(!$('sMain').hidden&&view==='list')renderList();if(!$('sMain').hidden&&view==='rekap')renderRekap();setCount()})}
+function poll(){if(unwatch)unwatch();unwatch=DB.watchDay(cfg.tanggal,(att,ex)=>{OTHX=ex||{baru:{},tempat:[],docs:{}};mergeOwn((OTHX.docs||{})[cfg.tempat]);const o={};Object.keys(att).forEach(id=>{if(att[id]!==cfg.tempat)o[id]=att[id]});OTH=o;if(!$('sMain').hidden&&view==='list')renderList();if(!$('sMain').hidden&&view==='rekap')renderRekap();setCount()})}
+function mergeOwn(d){if(!S||!d)return;const R=new Set(d.hadir);let ch=false;
+ d.hadir.forEach(id=>{if(!S.hadir.includes(id)&&!S.rm.includes(id)){S.hadir.push(id);ch=true}});
+ S.hadir=S.hadir.filter(id=>{const keep=R.has(id)||!S.synced.includes(id)||S.pend.includes(id);if(!keep)ch=true;return keep});
+ S.synced=d.hadir.slice();
+ const RB=new Set(d.baru.map(n=>n.id));d.baru.forEach(n=>{if(!S.baru.some(x=>x.id===n.id)&&!S.rmB.includes(n.id)){S.baru.push(Object.assign({},n));ch=true}});
+ S.syncedB=S.syncedB||[];S.baru=S.baru.filter(n=>{const keep=RB.has(n.id)||!S.syncedB.includes(n.id);if(!keep)ch=true;return keep});S.syncedB=[...RB];
+ if(ch){saveS();if(!$('sMain').hidden&&view!=='list')render()}}
 function setCount(){try{const R=rekap();$('tRekap').textContent=R.tot.L+R.tot.P}catch(e){}const m=Object.keys(OTH).filter(id=>!S.hadir.includes(id)).length;$('cTick').textContent=S.hadir.length+S.baru.length;$('sync').textContent=(S.dirty?(busy?'Menyimpan…':'Belum tersimpan'):S.sentAt?'Tersimpan otomatis '+new Date(S.sentAt).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}):'Belum ada centangan')+(m?' · '+m+' dicentang PIC lain':'');$('sync').className='sync'+(S.dirty&&!busy&&S.failed?' bad':'')+(!S.dirty&&S.sentAt?' ok':'')}
 const byId=()=>{const m={};D.people.forEach(p=>m[p.id]=p);return m};
 const disp=p=>p.panggilan&&p.panggilan.toLowerCase()!==p.nama.toLowerCase()?p.panggilan:p.nama;
@@ -347,7 +358,7 @@ function renderList(){
  const todo=ps.filter(p=>!H.has(p.id)&&!O[p.id]),done=ps.filter(p=>H.has(p.id)),oth=ps.filter(p=>!H.has(p.id)&&O[p.id]);
  $('list').innerHTML=(todo.length?todo.map(row).join(''):`<li class="empty">Semua nama di daftar ini sudah dicentang.</li>`)+(done.length?`<li class="divider">Sudah dicentang (${done.length})</li>`+done.map(row).join(''):'')+(oth.length?`<li class="divider">Sudah dicentang PIC lain (${oth.length})</li>`+oth.map(row).join(''):'');
 }
-$('list').onclick=e=>{const b=e.target.closest('.person');if(!b)return;if(b.dataset.ot&&!confirmOt(b))return;const id=b.dataset.id,i=S.hadir.indexOf(id);if(i<0)S.hadir.push(id);else S.hadir.splice(i,1);S.dirty=true;saveS();render();autosave()};
+$('list').onclick=e=>{const b=e.target.closest('.person');if(!b)return;if(b.dataset.ot&&!confirmOt(b))return;const id=b.dataset.id,i=S.hadir.indexOf(id);if(i<0){S.hadir.push(id);if(!S.pend.includes(id))S.pend.push(id);S.rm=S.rm.filter(x=>x!==id)}else{S.hadir.splice(i,1);S.pend=S.pend.filter(x=>x!==id);if(!S.rm.includes(id))S.rm.push(id)}S.dirty=true;saveS();render();autosave()};
 function confirmOt(b){if(b.dataset.k)return true;b.dataset.k=1;b.querySelector('.ar').textContent='Sudah dicentang PIC lain. Ketuk sekali lagi untuk tetap mencentang di sini.';return false}
 function autosave(){clearTimeout(saveT);saveT=setTimeout(()=>send(true),2500);setCount()}
 $('q').oninput=e=>{q=e.target.value.trim();renderList()};
@@ -368,9 +379,9 @@ $('gSave').onclick=()=>{const nama=$('gName').value.trim();
  if(!nama){$('gMsg').textContent='Isi namanya dulu.';return}if(!gJk){$('gMsg').textContent='Pilih laki-laki atau perempuan.';return}
  const ada=D.people.find(p=>p.nama.toLowerCase()===nama.toLowerCase());
  if(ada){$('gMsg').textContent=nama+' sudah ada di daftar. Centang dari Daftar nama.';return}
- S.baru.push({tmp:'t'+Date.now(),nama,jk:gJk,jenis:gJenis,ket:$('gKet').value.trim()});S.dirty=true;saveS();
+ S.baru.push({id:DB.newId(cfg.tanggal),tmp:'t'+Date.now(),nama,jk:gJk,jenis:gJenis,ket:$('gKet').value.trim()});S.dirty=true;saveS();
  $('gName').value='';$('gKet').value='';gJk='';$('gMsg').className='msg ok';$('gMsg').textContent=nama+' dicatat hadir.';render();autosave()};
-$('gList').onclick=e=>{const b=e.target.closest('.del');if(!b)return;S.baru.splice(+b.dataset.i,1);S.dirty=true;saveS();render();autosave()};
+$('gList').onclick=e=>{const b=e.target.closest('.del');if(!b)return;const x=S.baru.splice(+b.dataset.i,1)[0];if(x&&x.id&&!S.rmB.includes(x.id))S.rmB.push(x.id);S.dirty=true;saveS();render();autosave()};
 
 /* ---------- kirim ---------- */
 function summary(){
@@ -394,7 +405,10 @@ $('bSend').onclick=()=>send(false);
 async function send(silent){
  if(busy){S.dirty=true;return}busy=true;clearTimeout(saveT);const sig=()=>JSON.stringify([S.hadir,S.baru.map(n=>n.tmp),S.hitung]),snap=sig();setCount();
  const b=$('bSend');if(!silent){b.disabled=true;b.textContent='Mengirim…'}
- try{const baru=await DB.saveSesi(cfg,S);
+ const p0=S.pend.slice(),r0=S.rm.slice(),b0=S.rmB.slice();
+ try{const res=await DB.saveSesi(cfg,S),baru=res.baru;
+  S.pend=S.pend.filter(x=>!p0.includes(x));S.rm=S.rm.filter(x=>!r0.includes(x));S.rmB=S.rmB.filter(x=>!b0.includes(x));S.synced=res.hadir.slice();S.syncedB=baru.map(n=>n.id);
+  res.hadir.forEach(id=>{if(!S.hadir.includes(id)&&!S.rm.includes(id))S.hadir.push(id)});baru.forEach(n=>{if(!S.baru.some(x=>x.id===n.id)&&!S.rmB.includes(n.id))S.baru.push(n)});
   baru.forEach(n=>{if(!D.people.some(p=>p.id===n.id))D.people.push({id:n.id,nama:n.nama,panggilan:'',jk:n.jk,kategori:n.jenis==='Tamu'?'Tamu':'KS',status:n.jenis==='Tamu'?'Tamu':'Aktif',tempat:n.tempat,kecamatan:''})});
   S.sentAt=Date.now();S.failed=false;S.dirty=sig()!==snap;saveS();ls.set('absen-data',D);if(view==='send')renderSend();
  }catch(x){S.failed=true;if(!silent||view==='send'){$('mSend').className='msg';$('mSend').textContent=x.message==='pin'||x.message==='izin'?'Akses ditolak. Masuk ulang dengan PIN terbaru.':'Gagal mengirim. Absen tetap tersimpan di HP ini; akan dicoba lagi otomatis.'}setTimeout(()=>{if(S.dirty)send(true)},20000)}
