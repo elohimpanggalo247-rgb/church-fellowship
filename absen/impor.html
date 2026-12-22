@@ -124,7 +124,15 @@ button.sec:hover{background:var(--soft);filter:none}
 .act{display:flex;gap:6px;flex-wrap:wrap}
 .mobst{display:inline-flex}
 .st{display:inline-flex;align-items:center;gap:4px;font-size:12.5px;font-weight:600;height:26px;padding:0 10px;border-radius:999px;background:var(--soft);color:var(--mute);border:1px solid var(--line)}
-.st.Aktif{background:var(--ok-t);color:var(--ok);border-color:transparent}.st.Tamu{background:var(--teal-t);color:var(--teal);border-color:transparent}.st.Pasif{background:var(--soft);color:var(--mute)}
+.st.Aktif{background:var(--ok-t);color:var(--ok);border-color:transparent}.st.Tamu{background:var(--teal-t);color:var(--teal);border-color:transparent}.st.Pasif{background:var(--soft);color:var(--mute)}.st.Pindah{background:light-dark(#fdf1e3,#2e1e0b);color:light-dark(#b45309,#f59e0b);border-color:transparent}
+.mb{margin-left:auto;min-width:22px;height:22px;padding:0 6px;border-radius:99px;background:#dc2626;color:#fff;font-size:12px;font-weight:700;display:inline-grid;place-items:center}
+.clist{list-style:none;margin:12px 0 0;padding:0}
+.clist li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.clist li b{font-weight:600}
+.clist li small{grid-column:2/-1;color:var(--mute);font-size:13px}
+.clist li .ar{white-space:nowrap;font-size:13px;display:flex;gap:6px;align-items:center}
+.clist input[type=checkbox]{width:20px;height:20px;accent-color:var(--pri)}
+.clist .empty{display:block;color:var(--mute);border:0}
 .stb{cursor:pointer;font-family:inherit}.stb:hover{box-shadow:0 0 0 2px color-mix(in srgb,var(--pri) 25%,transparent)}
 .mobst .stb{height:34px;border-radius:8px}
 .edit{grid-column:1/-1;background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:4px 16px 16px}
@@ -237,6 +245,7 @@ dialog button.danger{background:var(--warn);border-color:var(--warn)}
    <a href="#jemaat" data-p="jemaat"><svg class="i" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/></svg>Kaum Saleh</a>
    <a href="#absen" data-p="absen"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="17" rx="2"/><path d="M8 2.5v3M16 2.5v3M4 9h16M8.5 14.5l2.5 2.5 4.5-4.5"/></svg>Data absen</a>
    <a href="#laporan" data-p="laporan"><svg class="i" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Laporan</a>
+   <a href="#cek" data-p="cek"><svg class="i" viewBox="0 0 24 24"><path d="M9 11l3 3 8-8"/><path d="M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9"/></svg>Hasil cek Ratna<span class="mb" id="cekN" hidden></span></a>
    <a href="#impor" data-p="impor"><svg class="i" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 19h16"/></svg>Impor &amp; unduh</a>
   </nav>
   <div class="who">
@@ -260,7 +269,7 @@ dialog button.danger{background:var(--warn);border-color:var(--warn)}
     <div class="tb">
      <input id="kq" class="grow" type="search" name="cari-ks" placeholder="Cari nama atau panggilan" autocomplete="off" autocorrect="off" spellcheck="false" data-lpignore="true" data-1p-ignore>
      <select id="kt"><option value="">Semua lokal</option><option>Palembang</option><option>Banyuasin</option><option>Indralaya</option><option>Belitang</option></select>
-     <select id="ks"><option value="">Semua status</option><option>Aktif</option><option>Pasif</option><option>Tamu</option></select>
+     <select id="ks"><option value="">Semua status</option><option>Aktif</option><option>Pasif</option><option>Pindah</option><option>Tamu</option></select>
      <select id="ko" class="mobsort grow" aria-label="Urutkan"><option value="nama|1">Urutkan: Nama A–Z</option><option value="nama|-1">Nama Z–A</option><option value="hadir|-1">Hadir terbanyak</option><option value="hadir|1">Hadir paling sedikit</option><option value="tempat|1">Lokal</option><option value="status|1">Status</option><option value="jk|1">JK</option><option value="id|1">ID Efata</option></select>
      <button class="chip" id="kd" aria-pressed="false" type="button">Nama dobel</button>
     </div>
@@ -284,6 +293,20 @@ dialog button.danger{background:var(--warn);border-color:var(--warn)}
    <div class="card"><h2>Tamu &amp; nama baru</h2><p style="font-size:14px">Nama yang diketik baru oleh PIC pada Minggu ini, ditambah tamu lama yang hadir.</p><div id="lBaru"></div></div>
    <div class="card flush"><div style="padding:20px 20px 0"><h2>Tidak hadir</h2><p style="font-size:14px">Kaum saleh berstatus Aktif yang tidak hadir, dikelompokkan menurut berapa Minggu berturut-turut tidak hadir sampai Minggu ini.</p></div>
     <div class="seg" id="lSeg"></div><div id="lAbs"></div></div>
+  </section>
+  <section id="pCek" class="page" hidden>
+   <header class="ph"><div><h1>Hasil cek Ratna</h1><p>Status yang ditandai Ratna di halaman Cek Data, dibandingkan dengan data sekarang. Tinjau, lalu terapkan.</p></div></header>
+   <div class="tiles" id="cTiles"></div>
+   <div class="card">
+    <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between">
+     <div><h2>Perlu diterapkan</h2><p style="font-size:14px">Status hasil cek berbeda dari data sekarang. Tidak aktif diterapkan sebagai Pasif. Tamu tidak diubah statusnya.</p></div>
+     <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sec" id="cAll" type="button">Pilih semua</button><button class="btn" id="cApply" type="button">Terapkan yang dipilih</button></div>
+    </div>
+    <p class="msg" id="cm"></p>
+    <ul class="clist" id="cDiff"></ul>
+   </div>
+   <div class="card"><h2>Catatan dari Ratna</h2><p style="font-size:14px">Semua keterangan yang diisi, termasuk untuk tamu dan yang statusnya sama. Untuk nama yang diterapkan, keterangannya ikut disimpan ke data kaum saleh.</p><ul class="clist" id="cKet"></ul></div>
+   <p style="font-size:14px;color:var(--mute)">Halaman Ratna: <a href="cek.html" target="_blank" rel="noopener">absen/cek.html</a></p>
   </section>
   <section id="pImpor" class="page" hidden>
    <header class="ph"><div><h1>Impor &amp; unduh</h1><p>Data awal dan rekap untuk Excel.</p></div></header>
@@ -319,8 +342,8 @@ let liveT=null,liveU=null;
 function live(){if(liveU)return;const d=new Date();d.setDate(d.getDate()-120);const since=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');let first=true;
  liveU=DB.raw().db.collection('sesi').where('tanggal','>=',since).onSnapshot(()=>{if(first){first=false;return}clearTimeout(liveT);liveT=setTimeout(()=>{sLoad();if(!kOpen)kLoad()},2500)},()=>{});
  DB.watchDoc('jemaat/daftar',()=>{clearTimeout(liveT);liveT=setTimeout(()=>{sLoad();if(!kOpen)kLoad()},2500)})}
-function enter(em){if(entered)return;entered=true;live();const clr=()=>{if($('kq').value.includes('@')){$('kq').value='';kRender&&K&&kRender()}};clr();setTimeout(clr,300);setTimeout(clr,1500);$('vLogin').hidden=true;$('app').hidden=false;$('uEm').textContent=em;route();kLoad();sLoad()}
-const PAGES=['ringkasan','jemaat','absen','laporan','impor'];
+function enter(em){if(entered)return;entered=true;live();const clr=()=>{if($('kq').value.includes('@')){$('kq').value='';kRender&&K&&kRender()}};clr();setTimeout(clr,300);setTimeout(clr,1500);$('vLogin').hidden=true;$('app').hidden=false;$('uEm').textContent=em;route();kLoad();sLoad();cekWatch()}
+const PAGES=['ringkasan','jemaat','absen','laporan','cek','impor'];
 function route(){const h=location.hash.slice(1),pg=PAGES.includes(h)?h:'ringkasan';
  PAGES.forEach(x=>{$('p'+x[0].toUpperCase()+x.slice(1)).hidden=x!==pg});
  [...$('menu').children].forEach(a=>a.dataset.p===pg?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));window.scrollTo(0,0)}
@@ -329,6 +352,30 @@ document.querySelectorAll('[data-theme-toggle]').forEach(b=>b.onclick=()=>{const
 $('bOut').onclick=async()=>{if(!await ask('Keluar dari admin?','Untuk masuk lagi perlu email dan kata sandi admin.','Keluar'))return;
  try{await DB.raw().auth.signOut()}catch(e){}location.hash='';location.reload()};
 (async()=>{if(!DB||!DB.init())return;const u=await DB.waitUser();if(u&&u.email===$('em').value.trim())enter(u.email)})();
+
+/* ---------- hasil cek Ratna ---------- */
+let CEK={},cekU=null;const cSel=new Set();
+const mapSt=v=>v==='Tidak aktif'?'Pasif':v;
+function cekWatch(){if(cekU)return;cekU=DB.raw().db.collection('cek').onSnapshot(q=>{q.docChanges().forEach(ch=>{CEK[ch.doc.id]=ch.doc.data()});cRenderCek()},e=>{$('cm').className='msg';$('cm').textContent='Tidak bisa membaca hasil cek: '+(e.code||e.message)})}
+function cDiffs(){if(!K)return[];return K.people.filter(p=>{const c=CEK[p.id];return c&&c.status&&p.status!=='Tamu'&&mapSt(c.status)!==p.status})}
+function cRenderCek(){if(!K)return;const pm=pmap(),ids=Object.keys(CEK).filter(id=>pm[id]&&CEK[id].status);
+ const D=cDiffs();$('cekN').hidden=!D.length;$('cekN').textContent=D.length;
+ const by=v=>ids.filter(id=>CEK[id].status===v).length;
+ $('cTiles').innerHTML=[[ids.length+' / '+K.people.length,'Sudah dicek'],[by('Aktif'),'Aktif'],[by('Tidak aktif'),'Tidak aktif'],[by('Pindah'),'Pindah'],[D.length,'Perlu diterapkan']].map(([v,l])=>`<div class="tile"><span>${l}</span><b>${v}</b></div>`).join('');
+ [...cSel].forEach(id=>{if(!D.some(p=>p.id===id))cSel.delete(id)});
+ $('cDiff').innerHTML=D.length?D.map(p=>{const c=CEK[p.id];return `<li><input type="checkbox" data-c="${esc(p.id)}"${cSel.has(p.id)?' checked':''} aria-label="Pilih ${esc(p.nama)}"><b>${esc(p.nama)}</b><span class="ar"><span class="st ${esc(p.status)}">${esc(p.status)}</span>→<span class="st ${esc(mapSt(c.status))}">${esc(mapSt(c.status))}</span></span><small>${esc(p.tempat||'')}${c.ket?' · '+esc(c.ket):''}</small></li>`}).join(''):'<li class="empty">Tidak ada perbedaan. Semua hasil cek sudah sama dengan data.</li>';
+ const KT=ids.filter(id=>String(CEK[id].ket||'').trim()).map(id=>pm[id]).sort((a,b)=>a.nama.localeCompare(b.nama));
+ $('cKet').innerHTML=KT.length?KT.map(p=>{const c=CEK[p.id];return `<li><span></span><b>${esc(p.nama)}</b><span class="ar"><span class="st ${esc(mapSt(c.status))}">${esc(c.status)}</span></span><small>${esc(p.tempat||'')}${p.status==='Tamu'?' · tamu':''} · ${esc(c.ket)}</small></li>`}).join(''):'<li class="empty">Belum ada keterangan.</li>';
+ $('cApply').textContent=cSel.size?`Terapkan ${cSel.size} yang dipilih`:'Terapkan yang dipilih';$('cApply').disabled=!cSel.size}
+$('cDiff').addEventListener('change',e=>{const t=e.target;if(!t.dataset.c)return;t.checked?cSel.add(t.dataset.c):cSel.delete(t.dataset.c);cRenderCek()});
+$('cAll').onclick=()=>{const D=cDiffs();if(cSel.size===D.length)cSel.clear();else D.forEach(p=>cSel.add(p.id));cRenderCek()};
+$('cApply').onclick=async()=>{if(!cSel.size)return;const sel=[...cSel];
+ if(!await ask(`Terapkan ${sel.length} perubahan status?`,'Status di data kaum saleh diganti sesuai hasil cek Ratna. Aplikasi absen, laporan, dan portal ikut memakai status baru.','Terapkan'))return;
+ $('cApply').disabled=true;
+ try{await kSave(people=>{sel.forEach(id=>{const p=people.find(x=>x.id===id),c=CEK[id];if(p&&c&&c.status&&p.status!=='Tamu'){p.status=mapSt(c.status);if(c.ket)p.ket=c.ket}})},sel.length+' status diperbarui dari hasil cek.');
+  cSel.clear();$('cm').className='msg ok';$('cm').textContent=sel.length+' status sudah diterapkan.'}
+ catch(x){$('cm').className='msg';$('cm').textContent='Gagal: '+(x.code||x.message)}
+ cRenderCek()};
 /* ---------- grafik & laporan ---------- */
 const PL=['Palembang','Banyuasin','Indralaya','Belitang'];
 function weeks(){return Object.keys((K&&K.att)||{}).filter(d=>Object.keys(K.att[d]).length).sort()}
@@ -391,7 +438,7 @@ let K=null,kDob=false,kOpen='',kO='nama',kD=1;
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm=s=>String(s||'').toLowerCase().replace(/\(.*?\)/g,'').replace(/[^a-z]/g,'');
 async function kLoad(){$('km').className='msg';$('km').textContent='Memuat daftar…';
- try{K=await DB.load(800);K.cnt={};Object.values(K.att).forEach(a=>Object.keys(a).forEach(id=>K.cnt[id]=(K.cnt[id]||0)+1));$('km').textContent='';kRender();rRender();sRender()}
+ try{K=await DB.load(800);K.cnt={};Object.values(K.att).forEach(a=>Object.keys(a).forEach(id=>K.cnt[id]=(K.cnt[id]||0)+1));$('km').textContent='';kRender();rRender();sRender();cRenderCek()}
  catch(x){$('km').textContent='Gagal memuat: '+x.message}}
 async function kSave(fn,msg){const db=DB.raw().db,ref=db.doc('jemaat/daftar');
  await db.runTransaction(async t=>{const g=await t.get(ref);const d=g.exists?g.data():{people:[]};const people=d.people||[],hapus=d.hapus||[],gabung=d.gabung||{};
@@ -405,7 +452,7 @@ function kRow(p,extra){const c=K.cnt[p.id]||0;const open=kOpen===p.id;const jk=p
 function stb(p){const to=p.status==='Aktif'?'Pasif':'Aktif';return `<button class="st stb ${esc(p.status)}" data-t="${esc(p.id)}" data-to="${to}" title="Ketuk untuk jadi ${to}">${esc(p.status)} ⇄</button>`}
 function kForm(p){const o=(v,l)=>l.map(x=>`<option${x===v?' selected':''}>${x}</option>`).join('');
  return `<div class="edit"><label>Nama</label><input id="e_nama" value="${esc(p.nama)}"><label>Panggilan</label><input id="e_pg" value="${esc(p.panggilan)}">
- <div class="row"><div><label>Lokal sidang</label><select id="e_tp">${o(p.tempat,['Palembang','Banyuasin','Indralaya','Belitang'])}</select></div><div><label>Status</label><select id="e_st">${o(p.status,['Aktif','Pasif','Tamu'])}</select></div><div><label>JK</label><select id="e_jk"><option value="L"${p.jk==='L'?' selected':''}>Laki-laki</option><option value="P"${p.jk!=='L'?' selected':''}>Perempuan</option></select></div></div>
+ <div class="row"><div><label>Lokal sidang</label><select id="e_tp">${o(p.tempat,['Palembang','Banyuasin','Indralaya','Belitang'])}</select></div><div><label>Status</label><select id="e_st">${o(p.status,['Aktif','Pasif','Pindah','Tamu'])}</select></div><div><label>JK</label><select id="e_jk"><option value="L"${p.jk==='L'?' selected':''}>Laki-laki</option><option value="P"${p.jk!=='L'?' selected':''}>Perempuan</option></select></div></div>
  <div class="row" style="margin-top:12px"><button class="mini" data-s="${esc(p.id)}">Simpan</button></div></div>`}
 function kRender(){if(!K)return;const q=norm($('kq').value),t=$('kt').value,st=$('ks').value;
  const by=(k,v)=>K.people.filter(p=>p[k]===v).length;$('kc').textContent=`${K.people.length} nama · Aktif ${by('status','Aktif')} · Pasif ${by('status','Pasif')} · Tamu ${by('status','Tamu')} · Palembang ${by('tempat','Palembang')} · Banyuasin ${by('tempat','Banyuasin')} · Indralaya ${by('tempat','Indralaya')} · Belitang ${by('tempat','Belitang')}`;
