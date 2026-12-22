@@ -73,6 +73,9 @@ input:focus{border-color:var(--pri);box-shadow:0 0 0 3px color-mix(in srgb,var(-
 .seg.jk button[aria-pressed=true][data-v=L]{background:var(--m);color:#fff}
 .seg.jk button[aria-pressed=true][data-v=P]{background:var(--f);color:#fff}
 .seg.st{display:grid;grid-template-columns:1fr 1fr}
+.jkb{display:grid;place-items:center;min-width:46px;min-height:46px;border-radius:12px;font-weight:700;background:var(--soft);border:1px solid var(--line);color:var(--mute)}
+.jkb.L{background:color-mix(in srgb,var(--m) 14%,var(--panel));color:var(--m);border-color:transparent}
+.jkb.P{background:color-mix(in srgb,var(--f) 14%,var(--panel));color:var(--f);border-color:transparent}
 .seg.st button[aria-pressed=true][data-v=Aktif]{background:var(--ok);color:#fff}
 .seg.st button[aria-pressed=true][data-v="Tidak aktif"]{background:var(--red);color:#fff}
 .ket{min-height:46px!important}
@@ -135,7 +138,7 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 let people=[],cek={},tab='belum',tempat='Semua',q='',shown=60,fb=null,user=null;
 const PLACES=['Semua','Palembang','Banyuasin','Indralaya','Belitang'];
 const done=id=>{const c=cek[id];return !!(c&&c.status&&String(c.ket||'').trim())};
-const jkOf=p=>(cek[p.id]&&cek[p.id].jk)||p.jk||'';
+const jkOf=p=>p.jk||'';
 
 /* tampilan: ukuran tulisan dan tema */
 let fs=parseInt(getComputedStyle(document.documentElement).getPropertyValue('--fs'))||17;
@@ -160,7 +163,7 @@ function item(p){
  return `<li class="it${done(p.id)?' done':''}" data-id="${esc(p.id)}">
   <div class="nm"><b>${esc(p.nama)}${p.panggilan?` <span style="font-weight:500;color:var(--mute)">(${esc(p.panggilan)})</span>`:''}</b>${done(p.id)?'<span class="ck">Lengkap</span>':''}</div>
   <div class="meta">${esc(p.tempat||'')} · Efata: ${esc(p.status||'–')}${p.kecamatan?' · '+esc(p.kecamatan):''}</div>
-  <div class="row"><div class="seg jk">${['L','P'].map(v=>`<button data-k="jk" data-v="${v}" aria-pressed="${jk===v}">${v}</button>`).join('')}</div>
+  <div class="row"><span class="jkb ${jk}">${jk||'?'}</span>
   <div class="seg st">${['Aktif','Tidak aktif'].map(v=>`<button data-k="status" data-v="${v}" aria-pressed="${st===v}">${v}</button>`).join('')}</div></div>
   <input type="text" class="ket" data-k="ket" value="${esc(c.ket||'')}" placeholder="Keterangan (wajib), misal: pindah ke Jakarta" autocomplete="off">
   <div class="sv">${c.status||c.ket?'Tersimpan':''}</div></li>`;
@@ -190,7 +193,7 @@ async function save(id,patch,li){
  dash();
 }
 $('list').addEventListener('click',e=>{const b=e.target.closest('.seg button');if(!b)return;const li=b.closest('.it'),id=li.dataset.id,k=b.dataset.k,v=b.dataset.v;
- const cur=(cek[id]||{})[k]||(k==='jk'?(people.find(p=>p.id===id)||{}).jk:'');const nv=cur===v&&k==='status'?'':v;
+ const cur=(cek[id]||{})[k]||'';const nv=cur===v?'':v;
  b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===nv));save(id,{[k]:nv},li)});
 $('list').addEventListener('input',e=>{const t=e.target;if(!t.classList.contains('ket'))return;const li=t.closest('.it'),id=li.dataset.id;
  clearTimeout(timers[id]);timers[id]=setTimeout(()=>save(id,{ket:t.value.trim()},li),700)});
@@ -204,9 +207,9 @@ $('more').onclick=()=>{shown+=60;render(true)};
 
 /* unduh CSV */
 $('csv').onclick=()=>{
- const H=['ID','Nama','Panggilan','Tempat','Kecamatan','JK data','JK dicek','Status Efata','Status dicek','Keterangan','Diubah oleh'];
+ const H=['ID','Nama','Panggilan','Tempat','Kecamatan','L/P','Status Efata','Status dicek','Keterangan','Diubah oleh'];
  const cell=v=>{v=String(v??'');return /[",;\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
- const rows=people.map(p=>{const c=cek[p.id]||{};return [p.id,p.nama,p.panggilan,p.tempat,p.kecamatan,p.jk,c.jk||'',p.status,c.status||'',c.ket||'',c.oleh||'']});
+ const rows=people.map(p=>{const c=cek[p.id]||{};return [p.id,p.nama,p.panggilan,p.tempat,p.kecamatan,p.jk,p.status,c.status||'',c.ket||'',c.oleh||'']});
  const csv='\ufeff'+[H].concat(rows).map(r=>r.map(cell).join(',')).join('\r\n');
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
  const d=new Date();a.download=`cek-data-ks-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
