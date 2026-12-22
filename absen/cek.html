@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Cek Data Kaum Saleh</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#1d4ed8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Cek Data KS">
+<link rel="icon" href="../icon.svg">
+<link rel="apple-touch-icon" href="../icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="config.js"></script>
+<script src="data.js"></script>
+<script>try{const t=localStorage.getItem('cek-tema');if(t)document.documentElement.dataset.theme=t;const f=localStorage.getItem('cek-fs');if(f)document.documentElement.style.setProperty('--fs',f+'px')}catch(e){}</script>
+<style>
+:root{color-scheme:light dark;--fs:17px;
+ --bg:light-dark(#f4f6fb,#0b1220);--panel:light-dark(#ffffff,#111a2c);--soft:light-dark(#f7f9fd,#0e1626);
+ --ink:light-dark(#0f172a,#e6ebf5);--mute:light-dark(#5b6780,#94a0b8);--line:light-dark(#dfe5f0,#24304a);
+ --pri:light-dark(#1d4ed8,#5b8cff);--fill:light-dark(#1d4ed8,#2f5fe0);--pri-t:light-dark(#e8efff,#16244a);
+ --m:light-dark(#1d4ed8,#8fb0ff);--f:light-dark(#be185d,#ff92c2);--red:light-dark(#dc2626,#ef4444);--ok:light-dark(#15803d,#5fd38d);--ok-t:light-dark(#e7f6ec,#0f2a1c);--no-t:light-dark(#fdecec,#2e1414)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{font-size:var(--fs)}
+body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.45 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+.wrap{max-width:760px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-right)) calc(40px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+header{padding:calc(10px + env(safe-area-inset-top)) 0 0}
+.stick{position:sticky;top:0;z-index:5;background:var(--bg);padding:6px 0 8px;margin:0 -2px}
+body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);background:var(--bg);z-index:6}
+.stick{top:env(safe-area-inset-top,0px)}
+.top{display:flex;align-items:center;gap:8px}
+.top h1{font-size:1.15rem;margin:0;flex:1;line-height:1.2}
+.tb{height:44px;min-width:44px;padding:0 10px;border:1px solid var(--line);background:var(--panel);border-radius:12px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:4px}
+.tb svg{width:20px;height:20px}
+.dash{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:10px 0 6px}
+.dash div{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 8px;text-align:center}
+.dash b{display:block;font-size:1.5rem;line-height:1.1;font-variant-numeric:tabular-nums}
+.dash span{font-size:.78rem;color:var(--mute)}
+.dash .l b{color:var(--m)}.dash .p b{color:var(--f)}.dash .d b{color:var(--ok)}
+.prog{height:8px;border-radius:99px;background:var(--line);overflow:hidden;margin:4px 0 2px}
+.prog i{display:block;height:100%;background:var(--ok);border-radius:99px;transition:width .3s}
+.ptxt{font-size:.82rem;color:var(--mute);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0 8px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:4px}
+.tabs button{border:0;background:none;border-radius:10px;min-height:48px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:8px}
+.tabs button[aria-pressed=true]{background:var(--pri-t);color:var(--pri)}
+.badge{display:inline-grid;place-items:center;min-width:1.6em;height:1.6em;padding:0 .45em;border-radius:99px;background:var(--red);color:#fff;font-size:.8rem;font-weight:700;font-variant-numeric:tabular-nums}
+.badge.z{background:var(--line);color:var(--mute)}
+.filt{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.filt::-webkit-scrollbar{display:none}
+.filt button{flex:none;border:1px solid var(--line);background:var(--panel);border-radius:99px;min-height:40px;padding:0 14px;font-weight:600;font-size:.9rem}
+.filt button[aria-pressed=true]{background:var(--fill);border-color:var(--fill);color:#fff}
+input[type=search],input[type=text],input[type=password]{width:100%;min-height:50px;border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:0 14px;font-size:max(16px,1rem);outline:none}
+input:focus{border-color:var(--pri);box-shadow:0 0 0 3px color-mix(in srgb,var(--pri) 18%,transparent)}
+#q{margin-top:8px}
+.list{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:10px}
+.it{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px 14px}
+.it.done{border-color:color-mix(in srgb,var(--ok) 45%,var(--line))}
+.nm{display:flex;align-items:flex-start;gap:8px}
+.nm b{flex:1;font-size:1.05rem;line-height:1.3}
+.nm .ck{flex:none;font-size:.78rem;font-weight:700;color:var(--ok);border:1px solid var(--ok);border-radius:99px;padding:1px 8px;white-space:nowrap}
+.meta{font-size:.85rem;color:var(--mute);margin:2px 0 10px}
+.row{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;margin-bottom:8px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.seg button{border:0;background:var(--soft);min-height:46px;min-width:52px;padding:0 12px;font-weight:700}
+.seg button+button{border-left:1px solid var(--line)}
+.seg.jk button[aria-pressed=true][data-v=L]{background:var(--m);color:#fff}
+.seg.jk button[aria-pressed=true][data-v=P]{background:var(--f);color:#fff}
+.seg.st{display:grid;grid-template-columns:1fr 1fr}
+.seg.st button[aria-pressed=true][data-v=Aktif]{background:var(--ok);color:#fff}
+.seg.st button[aria-pressed=true][data-v="Tidak aktif"]{background:var(--red);color:#fff}
+.ket{min-height:46px!important}
+.sv{font-size:.78rem;color:var(--mute);margin-top:4px;min-height:1.1em}
+.sv.err{color:var(--red)}
+.empty{text-align:center;color:var(--mute);padding:40px 10px}
+.foot{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
+.foot .tb{flex:1}
+.lock{max-width:420px;margin:12vh auto 0;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px}
+.lock h1{font-size:1.4rem;margin:0 0 4px}
+.lock p{color:var(--mute);margin:0 0 16px}
+.primary{width:100%;min-height:52px;border:0;border-radius:12px;background:var(--fill);color:#fff;font-weight:700;margin-top:12px}
+.msg{color:var(--red);min-height:1.3em;margin:8px 0 0;font-size:.9rem}
+.more{width:100%;margin-top:10px}
+</style>
+</head>
+<body>
+<div id="sLock" class="wrap" hidden>
+ <form class="lock" id="fLock">
+  <h1>Cek Data Kaum Saleh</h1>
+  <p>Masukkan PIN untuk membuka daftar.</p>
+  <input type="password" id="pin" inputmode="numeric" autocomplete="current-password" placeholder="PIN">
+  <button class="primary" type="submit">Masuk</button>
+  <p class="msg" id="mLock"></p>
+ </form>
+</div>
+
+<div id="sMain" class="wrap" hidden>
+ <header>
+  <div class="top">
+   <h1>Cek Data Kaum Saleh</h1>
+   <button class="tb" id="fMin" aria-label="Perkecil tulisan">A−</button>
+   <button class="tb" id="fPlus" aria-label="Perbesar tulisan">A+</button>
+   <button class="tb" id="tema" aria-label="Ganti terang atau gelap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+  </div>
+  <div class="dash" id="dash"></div>
+  <div class="prog"><i id="bar" style="width:0"></i></div>
+  <div class="ptxt"><span id="ptxt"></span><span id="sync">Memuat…</span></div>
+  </header>
+  <div class="stick">
+  <div class="tabs" role="tablist">
+   <button id="tBelum" aria-pressed="true">Belum ditandai <span class="badge" id="nBelum">0</span></button>
+   <button id="tSudah" aria-pressed="false">Sudah ditandai <span class="badge" id="nSudah">0</span></button>
+  </div>
+  <div class="filt" id="filt"></div>
+  <input type="search" id="q" placeholder="Cari nama" autocomplete="off">
+ </div>
+ <ul class="list" id="list"></ul>
+ <button class="tb more" id="more" hidden>Tampilkan lebih banyak</button>
+ <div class="foot">
+  <button class="tb" id="csv">Unduh data (Excel/CSV)</button>
+  <button class="tb" id="out">Keluar</button>
+ </div>
+</div>
+
+<script>
+{
+const DB=window.SidangDB,$=id=>document.getElementById(id);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let people=[],cek={},tab='belum',tempat='Semua',q='',shown=60,fb=null,user=null;
+const PLACES=['Semua','Palembang','Banyuasin','Indralaya','Belitang'];
+const done=id=>{const c=cek[id];return !!(c&&c.status&&String(c.ket||'').trim())};
+const jkOf=p=>(cek[p.id]&&cek[p.id].jk)||p.jk||'';
+
+/* tampilan: ukuran tulisan dan tema */
+let fs=parseInt(getComputedStyle(document.documentElement).getPropertyValue('--fs'))||17;
+const setFs=v=>{fs=Math.max(14,Math.min(24,v));document.documentElement.style.setProperty('--fs',fs+'px');try{localStorage.setItem('cek-fs',fs)}catch(e){}};
+$('fMin').onclick=()=>setFs(fs-1);$('fPlus').onclick=()=>setFs(fs+1);
+$('tema').onclick=()=>{const r=document.documentElement,cur=r.dataset.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'),nx=cur==='dark'?'light':'dark';r.dataset.theme=nx;try{localStorage.setItem('cek-tema',nx)}catch(e){}};
+
+function dash(){
+ const base=people.filter(p=>tempat==='Semua'||p.tempat===tempat);
+ const L=base.filter(p=>jkOf(p)==='L').length,P=base.filter(p=>jkOf(p)==='P').length,D=base.filter(p=>done(p.id)).length;
+ const A=base.filter(p=>done(p.id)&&cek[p.id].status==='Aktif').length;
+ $('dash').innerHTML=`<div><b>${base.length}</b><span>Jumlah data</span></div><div class="l"><b>${L}</b><span>Saudara (L)</span></div><div class="p"><b>${P}</b><span>Saudari (P)</span></div><div class="d"><b>${D}</b><span>Sudah ditandai</span></div>`;
+ $('bar').style.width=(base.length?D/base.length*100:0)+'%';
+ $('ptxt').textContent=`${base.length?Math.round(D/base.length*100):0}% selesai · ${A} aktif, ${D-A} tidak aktif`;
+ const nb=base.length-D;$('nBelum').textContent=nb;$('nSudah').textContent=D;
+ $('nBelum').classList.toggle('z',!nb);$('nSudah').classList.toggle('z',!D);
+ $('filt').innerHTML=PLACES.map(t=>{const n=t==='Semua'?people.length:people.filter(p=>p.tempat===t).length;return n||t==='Semua'?`<button data-t="${t}" aria-pressed="${t===tempat}">${t} · ${n}</button>`:''}).join('');
+}
+
+function item(p){
+ const c=cek[p.id]||{},jk=jkOf(p),st=c.status||'';
+ return `<li class="it${done(p.id)?' done':''}" data-id="${esc(p.id)}">
+  <div class="nm"><b>${esc(p.nama)}${p.panggilan?` <span style="font-weight:500;color:var(--mute)">(${esc(p.panggilan)})</span>`:''}</b>${done(p.id)?'<span class="ck">Lengkap</span>':''}</div>
+  <div class="meta">${esc(p.tempat||'')} · Efata: ${esc(p.status||'–')}${p.kecamatan?' · '+esc(p.kecamatan):''}</div>
+  <div class="row"><div class="seg jk">${['L','P'].map(v=>`<button data-k="jk" data-v="${v}" aria-pressed="${jk===v}">${v}</button>`).join('')}</div>
+  <div class="seg st">${['Aktif','Tidak aktif'].map(v=>`<button data-k="status" data-v="${v}" aria-pressed="${st===v}">${v}</button>`).join('')}</div></div>
+  <input type="text" class="ket" data-k="ket" value="${esc(c.ket||'')}" placeholder="Keterangan (wajib), misal: pindah ke Jakarta" autocomplete="off">
+  <div class="sv">${c.status||c.ket?'Tersimpan':''}</div></li>`;
+}
+
+function render(keep){
+ dash();
+ const qq=q.trim().toLowerCase();
+ const rows=people.filter(p=>(tempat==='Semua'||p.tempat===tempat)&&(tab==='sudah')===done(p.id)&&(!qq||(p.nama+' '+(p.panggilan||'')).toLowerCase().includes(qq)));
+ if(!keep)shown=60;
+ $('list').innerHTML=rows.length?rows.slice(0,shown).map(item).join(''):`<li class="empty">${tab==='sudah'?'Belum ada yang ditandai.':'Semua sudah ditandai.'}</li>`;
+ $('more').hidden=rows.length<=shown;
+ $('more').textContent=`Tampilkan lebih banyak (${rows.length-shown} lagi)`;
+}
+
+/* simpan */
+const timers={};
+async function save(id,patch,li){
+ const sv=li&&li.querySelector('.sv');
+ cek[id]=Object.assign({},cek[id],patch,{oleh:'Ratna'});
+ if(sv){sv.className='sv';sv.textContent='Menyimpan…'}
+ try{
+  await fb.db.collection('cek').doc(id).set(Object.assign({},patch,{oleh:user.email===DB.EMAIL.pic?'Ratna':user.email,diubah:firebase.firestore.FieldValue.serverTimestamp()}),{merge:true});
+  if(sv)sv.textContent='Tersimpan';
+ }catch(e){if(sv){sv.className='sv err';sv.textContent='Gagal menyimpan. Periksa internet, lalu coba lagi.'}}
+ if(li){li.classList.toggle('done',done(id));const ck=li.querySelector('.ck');if(done(id)&&!ck)li.querySelector('.nm').insertAdjacentHTML('beforeend','<span class="ck">Lengkap</span>');if(!done(id)&&ck)ck.remove()}
+ dash();
+}
+$('list').addEventListener('click',e=>{const b=e.target.closest('.seg button');if(!b)return;const li=b.closest('.it'),id=li.dataset.id,k=b.dataset.k,v=b.dataset.v;
+ const cur=(cek[id]||{})[k]||(k==='jk'?(people.find(p=>p.id===id)||{}).jk:'');const nv=cur===v&&k==='status'?'':v;
+ b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===nv));save(id,{[k]:nv},li)});
+$('list').addEventListener('input',e=>{const t=e.target;if(!t.classList.contains('ket'))return;const li=t.closest('.it'),id=li.dataset.id;
+ clearTimeout(timers[id]);timers[id]=setTimeout(()=>save(id,{ket:t.value.trim()},li),700)});
+$('list').addEventListener('change',e=>{const t=e.target;if(!t.classList.contains('ket'))return;const li=t.closest('.it'),id=li.dataset.id;clearTimeout(timers[id]);save(id,{ket:t.value.trim()},li)});
+
+$('tBelum').onclick=()=>{tab='belum';$('tBelum').setAttribute('aria-pressed',true);$('tSudah').setAttribute('aria-pressed',false);render();scrollTo(0,0)};
+$('tSudah').onclick=()=>{tab='sudah';$('tSudah').setAttribute('aria-pressed',true);$('tBelum').setAttribute('aria-pressed',false);render();scrollTo(0,0)};
+$('filt').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;tempat=b.dataset.t;render()});
+$('q').addEventListener('input',e=>{q=e.target.value;render()});
+$('more').onclick=()=>{shown+=60;render(true)};
+
+/* unduh CSV */
+$('csv').onclick=()=>{
+ const H=['ID','Nama','Panggilan','Tempat','Kecamatan','JK data','JK dicek','Status Efata','Status dicek','Keterangan','Diubah oleh'];
+ const cell=v=>{v=String(v??'');return /[",;\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+ const rows=people.map(p=>{const c=cek[p.id]||{};return [p.id,p.nama,p.panggilan,p.tempat,p.kecamatan,p.jk,c.jk||'',p.status,c.status||'',c.ket||'',c.oleh||'']});
+ const csv='\ufeff'+[H].concat(rows).map(r=>r.map(cell).join(',')).join('\r\n');
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
+ const d=new Date();a.download=`cek-data-ks-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+};
+$('out').onclick=async()=>{try{await fb.auth.signOut()}catch(e){}location.reload()};
+
+/* masuk dan muat */
+async function start(){
+ $('sLock').hidden=true;$('sMain').hidden=false;fb=DB.raw();
+ try{
+  const d=await DB.load(400);
+  people=d.people.filter(p=>p.kategori!=='Tamu'&&p.status!=='Tamu').sort((a,b)=>a.nama.localeCompare(b.nama,'id'));
+ }catch(e){$('sync').textContent='Gagal memuat daftar. Muat ulang halaman.';return}
+ render();
+ fb.db.collection('cek').onSnapshot(s=>{
+  const typing=document.activeElement&&document.activeElement.classList.contains('ket');
+  s.docChanges().forEach(ch=>{cek[ch.doc.id]=ch.doc.data()});
+  $('sync').textContent='Tersinkron';
+  if(!typing)render(true);else dash();
+ },e=>{$('sync').textContent=/permission/.test(e.code||'')?'Belum diizinkan menyimpan (aturan Firebase).':'Offline, perubahan disimpan saat online.'});
+}
+$('fLock').addEventListener('submit',async e=>{e.preventDefault();$('mLock').textContent='';
+ try{user=await DB.login(DB.EMAIL.pic,$('pin').value.trim());start()}catch(x){$('mLock').textContent=x.message==='pin'?'PIN salah.':'Gagal masuk. Periksa internet.'}});
+(async()=>{const u=await DB.waitUser();if(u&&u.email!==DB.EMAIL.portal){user=u;start()}else $('sLock').hidden=false})();
+}
+</script>
+</body>
+</html>
