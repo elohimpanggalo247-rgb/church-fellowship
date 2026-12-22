@@ -92,6 +92,35 @@ input:focus{border-color:var(--pri);box-shadow:0 0 0 3px color-mix(in srgb,var(-
 .primary{width:100%;min-height:52px;border:0;border-radius:12px;background:var(--fill);color:#fff;font-weight:700;margin-top:12px}
 .msg{color:var(--red);min-height:1.3em;margin:8px 0 0;font-size:.9rem}
 .more{width:100%;margin-top:10px}
+
+/* warna */
+:root{--amb-t:light-dark(#fdf1e3,#2e1e0b);--l-t:light-dark(#e6efff,#14244a);--p-t:light-dark(#fde8f1,#3a1428);--g-t:light-dark(#e6f6ec,#0f2a1c);--r-t:light-dark(#fdecec,#3a1414)}
+header{margin-top:10px;background:linear-gradient(135deg,var(--fill),color-mix(in srgb,var(--fill) 65%,#7c3aed));color:#fff;border-radius:20px;padding:14px 14px 12px!important}
+header .top h1{color:#fff}
+header .tb{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.28);color:#fff}
+header .dash div{border:0;background:rgba(255,255,255,.95)}
+:root[data-theme=dark] header .dash div{background:rgba(9,15,30,.55)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) header .dash div{background:rgba(9,15,30,.55)}}
+header .dash div:first-child b{color:var(--pri)}
+header .ptxt{color:rgba(255,255,255,.9)}
+header .prog{background:rgba(255,255,255,.28)}
+header .prog i{background:#4ade80}
+.dash .l{box-shadow:inset 0 -4px 0 var(--m)}.dash .p{box-shadow:inset 0 -4px 0 var(--f)}.dash .d{box-shadow:inset 0 -4px 0 var(--ok)}
+.tabs #tBelum[aria-pressed=true]{background:var(--r-t);color:var(--red)}
+.tabs #tSudah[aria-pressed=true]{background:var(--g-t);color:var(--ok)}
+.it{border-left:6px solid var(--line)}
+.it.jkL{border-left-color:var(--m)}.it.jkP{border-left-color:var(--f)}
+.it.done{background:color-mix(in srgb,var(--ok) 6%,var(--panel))}
+.it.st-Pindah{background:color-mix(in srgb,var(--amb) 7%,var(--panel))}
+.it.st-Tidak{background:color-mix(in srgb,var(--red) 6%,var(--panel))}
+.seg.st{border:0;gap:6px;overflow:visible}
+.seg.st button{border-radius:12px;border:0!important}
+.seg.st button[data-v=Aktif]{background:var(--g-t);color:var(--ok)}
+.seg.st button[data-v="Tidak aktif"]{background:var(--r-t);color:var(--red)}
+.seg.st button[data-v=Pindah]{background:var(--amb-t);color:var(--amb)}
+.seg.st button[aria-pressed=true]{color:#fff;box-shadow:0 2px 6px rgba(0,0,0,.18)}
+.ck{background:var(--ok);color:#fff!important;border-color:var(--ok)!important}
+.filt button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
 </style>
 </head>
 <body>
@@ -139,7 +168,7 @@ const DB=window.SidangDB,$=id=>document.getElementById(id);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let people=[],cek={},tab='belum',tempat='Semua',q='',shown=60,fb=null,user=null;
 const PLACES=['Semua','Palembang','Banyuasin','Indralaya','Belitang'];
-const done=id=>{const c=cek[id];return !!(c&&c.status&&String(c.ket||'').trim())};
+const done=id=>{const c=cek[id];return !!(c&&c.status)};
 const jkOf=p=>p.jk||'';
 
 /* tampilan: ukuran tulisan dan tema */
@@ -162,12 +191,12 @@ function dash(){
 
 function item(p){
  const c=cek[p.id]||{},jk=jkOf(p),st=c.status||'';
- return `<li class="it${done(p.id)?' done':''}" data-id="${esc(p.id)}">
-  <div class="nm"><b>${esc(p.nama)}${p.panggilan?` <span style="font-weight:500;color:var(--mute)">(${esc(p.panggilan)})</span>`:''}</b>${done(p.id)?'<span class="ck">Lengkap</span>':''}</div>
+ return `<li class="it jk${jk}${done(p.id)?' done':''}${st?' st-'+st.split(' ')[0]:''}" data-id="${esc(p.id)}">
+  <div class="nm"><b>${esc(p.nama)}${p.panggilan?` <span style="font-weight:500;color:var(--mute)">(${esc(p.panggilan)})</span>`:''}</b>${done(p.id)?'<span class="ck">Ditandai</span>':''}</div>
   <div class="meta">${esc(p.tempat||'')} · Efata: ${esc(p.status||'–')}${p.kecamatan?' · '+esc(p.kecamatan):''}</div>
   <div class="row"><span class="jkb ${jk}">${jk||'?'}</span>
   <div class="seg st">${['Aktif','Tidak aktif','Pindah'].map(v=>`<button data-k="status" data-v="${v}" aria-pressed="${st===v}">${v}</button>`).join('')}</div></div>
-  <input type="text" class="ket" data-k="ket" value="${esc(c.ket||'')}" placeholder="Keterangan (wajib), misal: pindah ke Jakarta sejak 2025" autocomplete="off">
+  <input type="text" class="ket" data-k="ket" value="${esc(c.ket||'')}" placeholder="Keterangan khusus (kalau ada)" autocomplete="off">
   <div class="sv">${c.status||c.ket?'Tersimpan':''}</div></li>`;
 }
 
@@ -191,7 +220,7 @@ async function save(id,patch,li){
   await fb.db.collection('cek').doc(id).set(Object.assign({},patch,{oleh:user.email===DB.EMAIL.pic?'Ratna':user.email,diubah:firebase.firestore.FieldValue.serverTimestamp()}),{merge:true});
   if(sv)sv.textContent='Tersimpan';
  }catch(e){if(sv){sv.className='sv err';sv.textContent='Gagal menyimpan. Periksa internet, lalu coba lagi.'}}
- if(li){li.classList.toggle('done',done(id));const ck=li.querySelector('.ck');if(done(id)&&!ck)li.querySelector('.nm').insertAdjacentHTML('beforeend','<span class="ck">Lengkap</span>');if(!done(id)&&ck)ck.remove()}
+ if(li){li.classList.toggle('done',done(id));li.classList.remove('st-Aktif','st-Tidak','st-Pindah');if(cek[id].status)li.classList.add('st-'+cek[id].status.split(' ')[0]);const ck=li.querySelector('.ck');if(done(id)&&!ck)li.querySelector('.nm').insertAdjacentHTML('beforeend','<span class="ck">Ditandai</span>');if(!done(id)&&ck)ck.remove()}
  dash();
 }
 $('list').addEventListener('click',e=>{const b=e.target.closest('.seg button');if(!b)return;const li=b.closest('.it'),id=li.dataset.id,k=b.dataset.k,v=b.dataset.v;
@@ -226,11 +255,12 @@ async function start(){
   people=d.people.filter(p=>p.kategori!=='Tamu'&&p.status!=='Tamu').sort((a,b)=>a.nama.localeCompare(b.nama,'id'));
  }catch(e){$('sync').textContent='Gagal memuat daftar. Muat ulang halaman.';return}
  render();
+ let first=true;
  fb.db.collection('cek').onSnapshot(s=>{
-  const typing=document.activeElement&&document.activeElement.classList.contains('ket');
   s.docChanges().forEach(ch=>{cek[ch.doc.id]=ch.doc.data()});
   $('sync').textContent='Tersinkron';
-  if(!typing)render(true);else dash();
+  /* daftar hanya digambar ulang saat pertama dimuat; nama yang baru ditandai tetap di tempatnya sampai pindah tab */
+  if(first){first=false;render()}else dash();
  },e=>{$('sync').textContent=/permission/.test(e.code||'')?'Belum diizinkan menyimpan (aturan Firebase).':'Offline, perubahan disimpan saat online.'});
 }
 $('fLock').addEventListener('submit',async e=>{e.preventDefault();$('mLock').textContent='';
