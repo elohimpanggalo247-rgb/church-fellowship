@@ -23,7 +23,7 @@
  --bg:light-dark(#f4f6fb,#0b1220);--panel:light-dark(#ffffff,#111a2c);--soft:light-dark(#f7f9fd,#0e1626);
  --ink:light-dark(#0f172a,#e6ebf5);--mute:light-dark(#5b6780,#94a0b8);--line:light-dark(#dfe5f0,#24304a);
  --pri:light-dark(#1d4ed8,#5b8cff);--fill:light-dark(#1d4ed8,#2f5fe0);--pri-t:light-dark(#e8efff,#16244a);
- --m:light-dark(#1d4ed8,#8fb0ff);--f:light-dark(#be185d,#ff92c2);--red:light-dark(#dc2626,#ef4444);--ok:light-dark(#15803d,#5fd38d);--ok-t:light-dark(#e7f6ec,#0f2a1c);--no-t:light-dark(#fdecec,#2e1414)}
+ --m:light-dark(#1d4ed8,#8fb0ff);--f:light-dark(#be185d,#ff92c2);--red:light-dark(#dc2626,#ef4444);--amb:light-dark(#b45309,#d97706);--ok:light-dark(#15803d,#5fd38d);--ok-t:light-dark(#e7f6ec,#0f2a1c);--no-t:light-dark(#fdecec,#2e1414)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -72,7 +72,9 @@ input:focus{border-color:var(--pri);box-shadow:0 0 0 3px color-mix(in srgb,var(-
 .seg button+button{border-left:1px solid var(--line)}
 .seg.jk button[aria-pressed=true][data-v=L]{background:var(--m);color:#fff}
 .seg.jk button[aria-pressed=true][data-v=P]{background:var(--f);color:#fff}
-.seg.st{display:grid;grid-template-columns:1fr 1fr}
+.seg.st{display:grid;grid-template-columns:1fr 1.25fr 1fr}
+.seg.st button{padding:0 6px;font-size:.92rem}
+.seg.st button[aria-pressed=true][data-v=Pindah]{background:var(--amb);color:#fff}
 .jkb{display:grid;place-items:center;min-width:46px;min-height:46px;border-radius:12px;font-weight:700;background:var(--soft);border:1px solid var(--line);color:var(--mute)}
 .jkb.L{background:color-mix(in srgb,var(--m) 14%,var(--panel));color:var(--m);border-color:transparent}
 .jkb.P{background:color-mix(in srgb,var(--f) 14%,var(--panel));color:var(--f);border-color:transparent}
@@ -149,10 +151,10 @@ $('tema').onclick=()=>{const r=document.documentElement,cur=r.dataset.theme||(ma
 function dash(){
  const base=people.filter(p=>tempat==='Semua'||p.tempat===tempat);
  const L=base.filter(p=>jkOf(p)==='L').length,P=base.filter(p=>jkOf(p)==='P').length,D=base.filter(p=>done(p.id)).length;
- const A=base.filter(p=>done(p.id)&&cek[p.id].status==='Aktif').length;
+ const st=x=>base.filter(p=>done(p.id)&&cek[p.id].status===x).length,A=st('Aktif'),T=st('Tidak aktif'),Pd=st('Pindah');
  $('dash').innerHTML=`<div><b>${base.length}</b><span>Jumlah data</span></div><div class="l"><b>${L}</b><span>Saudara (L)</span></div><div class="p"><b>${P}</b><span>Saudari (P)</span></div><div class="d"><b>${D}</b><span>Sudah ditandai</span></div>`;
  $('bar').style.width=(base.length?D/base.length*100:0)+'%';
- $('ptxt').textContent=`${base.length?Math.round(D/base.length*100):0}% selesai · ${A} aktif, ${D-A} tidak aktif`;
+ $('ptxt').textContent=`${base.length?Math.round(D/base.length*100):0}% selesai · ${A} aktif · ${T} tidak aktif · ${Pd} pindah`;
  const nb=base.length-D;$('nBelum').textContent=nb;$('nSudah').textContent=D;
  $('nBelum').classList.toggle('z',!nb);$('nSudah').classList.toggle('z',!D);
  $('filt').innerHTML=PLACES.map(t=>{const n=t==='Semua'?people.length:people.filter(p=>p.tempat===t).length;return n||t==='Semua'?`<button data-t="${t}" aria-pressed="${t===tempat}">${t} · ${n}</button>`:''}).join('');
@@ -164,8 +166,8 @@ function item(p){
   <div class="nm"><b>${esc(p.nama)}${p.panggilan?` <span style="font-weight:500;color:var(--mute)">(${esc(p.panggilan)})</span>`:''}</b>${done(p.id)?'<span class="ck">Lengkap</span>':''}</div>
   <div class="meta">${esc(p.tempat||'')} · Efata: ${esc(p.status||'–')}${p.kecamatan?' · '+esc(p.kecamatan):''}</div>
   <div class="row"><span class="jkb ${jk}">${jk||'?'}</span>
-  <div class="seg st">${['Aktif','Tidak aktif'].map(v=>`<button data-k="status" data-v="${v}" aria-pressed="${st===v}">${v}</button>`).join('')}</div></div>
-  <input type="text" class="ket" data-k="ket" value="${esc(c.ket||'')}" placeholder="Keterangan (wajib), misal: pindah ke Jakarta" autocomplete="off">
+  <div class="seg st">${['Aktif','Tidak aktif','Pindah'].map(v=>`<button data-k="status" data-v="${v}" aria-pressed="${st===v}">${v}</button>`).join('')}</div></div>
+  <input type="text" class="ket" data-k="ket" value="${esc(c.ket||'')}" placeholder="Keterangan (wajib), misal: pindah ke Jakarta sejak 2025" autocomplete="off">
   <div class="sv">${c.status||c.ket?'Tersimpan':''}</div></li>`;
 }
 
